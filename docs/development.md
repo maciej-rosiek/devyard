@@ -15,7 +15,7 @@ pnpm verify
 
 | Script | What it does |
 | --- | --- |
-| `pnpm check` | Type check of the server, the web app and the acceptance tests |
+| `pnpm check` | Type check of the server, the web app, the acceptance tests and the config of the documentation website |
 | `pnpm lint` | Lint with Vite+ |
 | `pnpm test` | The tests of the server |
 | `pnpm test:web` | The tests of the web app |
@@ -25,8 +25,10 @@ pnpm verify
 | `pnpm dev:web` | The web app with hot reload, against `serve` on port 4710 |
 | `pnpm dev:web:fixtures` | The web app on sample data, without a server |
 | `pnpm dev:site` | The homepage, with hot reload |
+| `pnpm build:docs` | Build the documentation website from `docs/` into `apps/docs/.vitepress/dist/`. It fails on a broken link between the pages |
+| `pnpm dev:docs` | The documentation website, with hot reload |
 | `pnpm db:up` | Start Postgres in Docker Compose, on port 5433 |
-| `pnpm verify` | `check`, `lint`, `test`, `test:web` and `build:web`. It must pass before a pull request |
+| `pnpm verify` | `check`, `lint`, `test`, `test:web`, `build:web` and `build:docs`. It must pass before a pull request |
 
 Format the code with `npx vp fmt`. The repository is fully formatted, and CI checks it with `npx vp fmt --check`.
 
@@ -41,6 +43,8 @@ Format the code with `npx vp fmt`. The repository is fully formatted, and CI che
 | Verify | `npx vp fmt --check` and `pnpm verify` |
 | Acceptance tests | `pnpm test:e2e`. On a failure it keeps the workspaces of the scenarios, with the server logs, as an artifact for 7 days |
 | CI passed | Passes only when both jobs passed. Make this the one required check of the branch |
+
+`.github/workflows/pages.yml` runs on `main` when `apps/site/`, `apps/docs/` or `docs/` change: it builds the documentation website and publishes the homepage at `/` with the documentation under `/docs/` to GitHub Pages.
 
 The actions are pinned to a commit, with their version in a comment; update the commit and the comment together.
 
@@ -112,6 +116,7 @@ The repository is a pnpm workspace. The root `package.json` holds the scripts an
 | `apps/server/` | `@devyard/server`: the API, the workflow engine, the agents, the store and the command line. Its `exports` give the web app the domain, the contracts and the few pure modules they share, and nothing else |
 | `apps/web/` | `@devyard/web`: the React app, built with Vite+ into `apps/web/dist/` |
 | `apps/site/` | The homepage, one static `index.html` with its screenshots in `media/`, which `.github/workflows/pages.yml` publishes to GitHub Pages. `pnpm dev:site` serves it |
+| `apps/docs/` | `@devyard/docs`: the documentation website, built with VitePress from the Markdown of `docs/`. `.github/workflows/pages.yml` publishes it under `/docs/` of the homepage. Its config in `.vitepress/` builds the sidebar of the decisions from `docs/adr/` and turns a link that leaves `docs/` into a link to the file on GitHub; its theme in `.vitepress/theme/` gives the default theme the colors and fonts of the homepage. `publicHoistPattern` of `pnpm-workspace.yaml` hoists `vue` to the root, because the pages of `docs/` import it from outside the package |
 | `packages/pi-claude-code/` | The vendored Claude Code provider of pi. Third-party code: the type check, lint and formatting leave `packages/` out. Its README names the commit and the changes |
 | `e2e/` | `@devyard/e2e`: the acceptance tests: features, steps and the driver |
 | `bin/` | `devyard`, which runs the command line of the server |

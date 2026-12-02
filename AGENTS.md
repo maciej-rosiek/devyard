@@ -1,14 +1,14 @@
 # AGENTS.md
 
 Devyard runs coding agents on a team's work items through workflows defined in YAML files, and stops where a person must decide.
-TypeScript on Node 22.18+, a pnpm workspace: the Hono API and the engine in `apps/server/`, the React web app in `apps/web/`, the homepage in `apps/site/`. Node runs the `.ts` files directly.
+TypeScript on Node 22.18+, a pnpm workspace: the Hono API and the engine in `apps/server/`, the React web app in `apps/web/`, the homepage in `apps/site/`, the documentation website in `apps/docs/`. Node runs the `.ts` files directly.
 
 ## Commands
 
 | Command | Use |
 | --- | --- |
-| `pnpm verify` | Type check, lint, server tests, web tests, web build. Run it before you finish. It must pass |
-| `pnpm check` | Type check of the server and the web app |
+| `pnpm verify` | Type check, lint, server tests, web tests, web build, docs build. Run it before you finish. It must pass |
+| `pnpm check` | Type check of the server, the web app, the acceptance tests and the docs config |
 | `pnpm test` | Server tests. `pnpm test:web` for the web app, `pnpm test:e2e` for the acceptance tests (not in `verify`) |
 | `pnpm lint` | Lint |
 | `npx vp fmt` | Format |
@@ -54,6 +54,7 @@ Tests keep the rules of this file true: `apps/server/src/repository-rules.test.t
 | `apps/server/src/store/`, `api/`, `sources/`, `triggers/`, `notifications/`, `credentials/`, `attachments/`, `chat/`, `sessions/`, `cli/` | The store, the HTTP API, the inbox and write-back, the triggers, the notifications, the credentials of the sandbox, the attachments, the agent drawer, the turns on one agent session, the commands |
 | `apps/web/` | The React app. It imports from the server only what `exports` of `apps/server/package.json` lists |
 | `apps/site/` | The homepage, a static page that GitHub Pages publishes |
+| `apps/docs/` | The documentation website: VitePress over `docs/`, published under `/docs/` of the homepage. A link that leaves `docs/` becomes a link to GitHub, a broken link between the pages fails the build |
 | `example/` | An example config with one team |
 | `docs/` | [architecture](docs/architecture.md), [configuration](docs/configuration.md), [plugins](docs/plugins.md), [development](docs/development.md) |
 

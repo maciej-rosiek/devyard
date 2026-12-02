@@ -13,19 +13,21 @@
   },
   "type": "module",
   "scripts": {
-    "check": "tsc --noEmit -p apps/server && tsc --noEmit -p apps/web && tsc --noEmit -p e2e",
+    "check": "tsc --noEmit -p apps/server && tsc --noEmit -p apps/web && tsc --noEmit -p e2e && tsc --noEmit -p apps/docs",
     "test": "vp -C apps/server test run",
     "lint": "vp lint",
     "dev:web": "vp dev apps/web",
     "dev:web:fixtures": "VITE_DEVYARD_FIXTURES=1 vp dev apps/web",
     "build:web": "vp build apps/web",
     "dev:site": "vp dev apps/site",
+    "dev:docs": "pnpm -C apps/docs dev",
+    "build:docs": "pnpm -C apps/docs build",
     "test:web": "vp -C apps/web test run",
     "test:e2e": "vp -C e2e test run",
     "test:e2e:ui": "pnpm build:web && E2E_UI=1 vp -C e2e test run",
     "db:up": "docker compose up -d postgres",
     "prepare": "git config core.hooksPath .githooks || true",
-    "verify": "pnpm check && pnpm lint && pnpm test && pnpm test:web && pnpm build:web"
+    "verify": "pnpm check && pnpm lint && pnpm test && pnpm test:web && pnpm build:web && pnpm build:docs"
   },
   "devDependencies": {
     "typescript": "7.0.2",

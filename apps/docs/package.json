@@ -1,0 +1,17 @@
+{
+  "name": "@devyard/docs",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The documentation website of Devyard, built with VitePress from docs/",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vitepress dev",
+    "build": "vitepress build",
+    "preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "vitepress": "1.6.4"
+  }
+}

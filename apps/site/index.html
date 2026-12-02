@@ -538,7 +538,7 @@
       <div class="topbar">
         <a class="brand" href="./"><span class="mark">D</span>Devyard</a>
         <div class="nav">
-          <a href="https://github.com/maciej-rosiek/devyard/blob/main/docs/configuration.md">Docs</a>
+          <a href="/docs/">Docs</a>
           <a href="https://github.com/maciej-rosiek/devyard">GitHub</a>
           <div class="seg" role="group" aria-label="Theme">
             <button type="button" data-theme-set="light" title="Light" aria-label="Light theme">
@@ -665,29 +665,25 @@
         <h2>Get started</h2>
         <p class="sub">
           You need Node 22.18+, pnpm and a
-          <a href="https://github.com/maciej-rosiek/devyard/blob/main/docs/configuration.md#providers">model provider</a>, for example the
-          <code>claude</code> CLI logged in to a Claude plan.
+          <a href="/docs/configuration#providers">model provider</a>, for example the <code>claude</code> CLI logged in to a Claude plan.
         </p>
         <pre><code><span class="prompt">$ </span>git clone https://github.com/maciej-rosiek/devyard.git &amp;&amp; cd devyard
 <span class="prompt">$ </span>pnpm install &amp;&amp; pnpm build:web
 <span class="prompt">$ </span>DEVYARD_CONFIG=example/devyard.yaml bin/devyard serve</code></pre>
         <p>
-          Open <code>http://127.0.0.1:4710/</code>, then point
-          <a href="https://github.com/maciej-rosiek/devyard/blob/main/docs/configuration.md#the-example-team">the example team</a> at your own tracker
+          Open <code>http://127.0.0.1:4710/</code>, then point <a href="/docs/configuration#the-example-team">the example team</a> at your own tracker
           and repositories.
         </p>
         <p>
           By default the agents run on your machine, as you. Use the
-          <a href="https://github.com/maciej-rosiek/devyard/blob/main/docs/configuration.md#sandbox">container sandbox</a> for repositories you do not
-          trust.
+          <a href="/docs/configuration#sandbox">container sandbox</a> for repositories you do not trust.
         </p>
       </section>
 
       <footer>
         <span>Devyard is open source under the <a href="https://github.com/maciej-rosiek/devyard/blob/main/LICENSE">MIT license</a>.</span>
         <span
-          ><a href="https://github.com/maciej-rosiek/devyard/blob/main/docs/architecture.md">Architecture</a> ·
-          <a href="https://github.com/maciej-rosiek/devyard/blob/main/ROADMAP.md">Roadmap</a> ·
+          ><a href="/docs/architecture">Architecture</a> · <a href="https://github.com/maciej-rosiek/devyard/blob/main/ROADMAP.md">Roadmap</a> ·
           <a href="https://github.com/maciej-rosiek/devyard/blob/main/CONTRIBUTING.md">Contributing</a> ·
           <a href="https://github.com/maciej-rosiek/devyard/blob/main/SECURITY.md">Security</a></span
         >
