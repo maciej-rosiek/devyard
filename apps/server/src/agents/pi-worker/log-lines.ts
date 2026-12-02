@@ -20,6 +20,8 @@ export const usageLineSchema = z.object({
   costUsd: z.number(),
 });
 
+export const thinkingLineSchema = z.object({ type: z.literal('thinking'), model: z.string(), tokens: z.number().nullable() });
+
 export const rateLimitLineSchema = z.object({ type: z.literal('rate-limit'), status: z.string(), resetsAt: z.number().nullable() });
 
 export const stopLineSchema = z.object({
@@ -47,6 +49,7 @@ export type WorkerLine =
   | z.infer<typeof toolLineSchema>
   | z.infer<typeof toolErrorLineSchema>
   | z.infer<typeof usageLineSchema>
+  | z.infer<typeof thinkingLineSchema>
   | z.infer<typeof rateLimitLineSchema>
   | z.infer<typeof stopLineSchema>
   | z.infer<typeof acceptedLineSchema>

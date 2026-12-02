@@ -1,4 +1,5 @@
 import type { Provider, ToolResultMessage } from '@earendil-works/pi-ai';
+import { fauxAssistantMessage, fauxText, fauxThinking } from '@earendil-works/pi-ai/providers/faux';
 import { answer, failWith, runCommand, scriptedProvider, useTools, writeFile } from './scripted-provider.ts';
 import type { TurnInput } from './scripted-provider.ts';
 
@@ -52,6 +53,9 @@ async function turn(input: TurnInput) {
   }
   if (prompt === 'hang') {
     return hang();
+  }
+  if (prompt === 'think') {
+    return fauxAssistantMessage([fauxThinking('the private plan'), fauxText('Thought it through')]);
   }
   if (prompt === 'cloudflare') {
     return failWith(CLOUDFLARE_PAGE);

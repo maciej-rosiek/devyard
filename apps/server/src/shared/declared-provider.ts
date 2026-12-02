@@ -1,12 +1,14 @@
 import { z } from 'zod';
 import { PROVIDER_APIS } from '../domain/providers.ts';
 import type { DeclaredModelTraits, DeclaredProvider, ProviderToken } from '../domain/providers.ts';
+import { EFFORTS } from '../domain/tenancy.ts';
 
 const traits = {
   contextWindow: z.number(),
   maxTokens: z.number(),
   reasoning: z.boolean(),
   images: z.boolean(),
+  efforts: z.array(z.enum(EFFORTS)).default([]),
   cost: z.object({ input: z.number(), output: z.number(), cacheRead: z.number(), cacheWrite: z.number() }),
 };
 

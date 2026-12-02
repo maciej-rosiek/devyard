@@ -197,13 +197,14 @@ agents:
 | `api` | The wire protocol: `openai-responses` (the Responses API of OpenAI), `openai-completions` (Chat Completions, which most compatible servers speak) or `anthropic-messages` (the Messages API of Anthropic) | required |
 | `baseUrl` | The address of the API. For the OpenAI APIs it ends in `/v1`; for `anthropic-messages` it is the root, without `/v1` | required |
 | `token` | The bearer token. `command`: a command that prints it, run where the agent runs, again after `refreshMinutes` and again after a 401. `env`: the name of an environment variable that holds it. Without `token` the provider takes no key | none |
-| `models` | `discover`: the models of `GET <baseUrl>/models` (`/v1/models` for `anthropic-messages`), asked by each worker. Or a list of model ids, or of objects with `id`, `contextWindow`, `maxTokens`, `reasoning`, `images` and `cost` that replace the defaults below for that model | required |
+| `models` | `discover`: the models of `GET <baseUrl>/models` (`/v1/models` for `anthropic-messages`), asked by each worker. Or a list of model ids, or of objects with `id`, `contextWindow`, `maxTokens`, `reasoning`, `images`, `efforts` and `cost` that replace the defaults below for that model | required |
 | `models.cost`, `cost` | The price in US dollars per million tokens: `input`, `output`, `cacheRead`, `cacheWrite`. The usage of a step shows this cost | `0` each |
 | `modelPrefix` | With `discover`: only the models whose id starts with it | `''` |
-| `excludeModels` | With `discover`: regular expressions of models to leave out, such as the embedding and image models of a gateway. Each is matched against the id without the `modelPrefix`, so `^gpt-image` leaves out `openai/gpt-image-1` | `[]` |
+| `excludeModels` | With `discover`: regular expressions of models to leave out, such as the embedding and image models of a gateway, and the models that the gateway lists but refuses. Each is matched against the id without the `modelPrefix`, so `^gpt-image` leaves out `openai/gpt-image-1` | `[]` |
 | `contextWindow` | The context window of a model, in tokens | `200000` |
 | `maxTokens` | The most output tokens of a response | `32000` |
 | `reasoning` | The models think, so an effort applies | `true` |
+| `efforts` | The efforts the models take, of `off`, `minimal`, `low`, `medium`, `high`, `xhigh` and `max`. The settings dialog offers these, and the worker runs an effort outside them at the closest one it takes, a higher one first. Empty: `off` to `high` | `[]` |
 | `images` | The models take images | `false` |
 
 The token command runs in the folder of the worker with the environment of the worker, so in a `container` sandbox it must be in the image, and what it needs (a login file, a variable) must reach the container as a credential of the sandbox profile. Its output, trimmed, is the token; Devyard keeps it in the memory of the worker only. The variable of `token: { env }` is one of the [worker variables](#worker-variables): the tools of the agent do not get it.
@@ -214,11 +215,43 @@ The token command runs in the folder of the worker with the environment of the w
 - the other vendors with `api: openai-completions` and the prefix of each vendor, such as `gemini/` or `bedrock/`, since the gateway translates Chat Completions for them;
 - the Claude models of Bedrock also with `api: anthropic-messages` and `baseUrl` at the root of the gateway, when the gateway serves the Messages API of Anthropic (it does when Claude Code runs on it with `ANTHROPIC_BASE_URL`); that path keeps the thinking and the prompt cache of Claude.
 
-The model id is the full id of the gateway, prefix included. A `/models` answer has no context window, price or thinking, so `contextWindow`, `maxTokens`, `reasoning` and `cost` of the provider apply to every discovered model; declare a list of models to set them per model.
+The model id is the full id of the gateway, prefix included. A `/models` answer has no context window, price or thinking, so `contextWindow`, `maxTokens`, `reasoning`, `efforts` and `cost` of the provider apply to every discovered model; declare a list of models to set them per model.
+
+**Efforts.** pi-ai knows the thinking levels of its own models only. For a model of a declared provider it takes `off` to `high`, and runs `xhigh` and `max` at `high`; the worker says so in a `message` line. List `xhigh` or `max` under `efforts` to send them as they are. The effort reaches the gateway as:
+
+| `api` | `minimal` to `high` | `xhigh`, `max` listed in `efforts` |
+| --- | --- | --- |
+| `openai-responses` | `reasoning: { effort: <level> }` | `reasoning: { effort: "xhigh" }`, `reasoning: { effort: "max" }` |
+| `openai-completions` | `reasoning_effort: <level>` | `reasoning_effort: "xhigh"`, `reasoning_effort: "max"` |
+| `anthropic-messages` | `thinking: { type: enabled, budget_tokens }`: up to 1024, 2048, 8192 or 16384 tokens | not allowed: pi-ai sends the budget of `high` for both, so the seed refuses them |
+
+**Refused models.** A gateway can list a model in `/models` and refuse every request for it, for example with a 400 that says its policy restricts the model. Leave such models out with `excludeModels`. When a declared provider answers the request of a model with a 400 or a 403 before any output, the worker names the provider and the model in the `error` line (`the gateway of the provider <id> refused the model <model>: ...`), and the step fails as a `runtime` failure, which Devyard does not retry.
+
+The settings dialog asks each provider for its models once and keeps the answer until Devyard restarts or a provider login changes. A listing that failed, such as a `/models` that did not answer or a token command that failed, is not kept: the next opening of the dialog asks again.
 
 The settings dialog shows a profile whose provider has no login or API key as not set up, for the developer who opens it: a provider login of that developer counts (see [Provider logins](#provider-logins)). An empty model or effort shows as the default of the profile. The agent runs its tools without asking for permission. With the `host` sandbox it can do what you can do on your machine, with your credentials, and the sidebar shows **Agents run unsandboxed**. See [Sandbox](#sandbox).
 
 Devyard labels the Claude Code runs of the `claude-code` provider `devyard` and keeps the Artifact tools of Claude Code off; see [Settings](#settings).
+
+#### Check a gateway
+
+Run the agent worker by hand with the provider as JSON, the way Devyard passes it. The JSON has every key of the provider, with the defaults filled in:
+
+```sh
+PROVIDER='{"id":"gateway-openai","name":"Company gateway","api":"openai-completions","baseUrl":"https://llm-gateway.example.com/v1",
+  "token":{"kind":"command","command":["token-cli","token"],"refreshMinutes":50},"discover":true,"modelPrefix":"openai/","excludeModels":[],
+  "discovered":{"contextWindow":200000,"maxTokens":32000,"reasoning":true,"images":false,"efforts":[],"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0}},"models":[]}'
+
+node --experimental-transform-types apps/server/src/cli/agent-worker.ts models --provider gateway-openai --declared-provider "$PROVIDER"
+node --experimental-transform-types apps/server/src/cli/agent-worker.ts --provider gateway-openai --model openai/gpt-5.6-terra --declared-provider "$PROVIDER" \
+  --effort high --prompt 'List the files here' --cwd /tmp/try
+```
+
+- `models` prints the models and efforts the settings dialog would offer, as JSON. `listed: false` means that `/models` failed.
+- A prompt runs one step and prints the log lines of [The agent](#the-agent): the tool calls, a `thinking` line when the model thought, the `usage` with the cache tokens, and an `error` that names a refused model.
+- `--control control.jsonl` keeps the worker open as a session host; append `{"id":"1","command":{"type":"steer","text":"..."}}` to the file to steer the running turn, and `{"id":"2","command":{"type":"close"}}` to end it. See [The session host](#the-session-host).
+- A gateway may refuse some of the models it lists. Try each model you plan to offer, and leave the refused ones out with `excludeModels`.
+- For Claude models, the Messages API (`anthropic-messages`) keeps the thinking and the prompt cache. Chat Completions (`openai-completions`) keeps the prompt cache, but not the thinking.
 
 ### MCP servers
 
@@ -728,7 +761,7 @@ Devyard hosts the loop of every agent itself, on [pi-durable](https://www.npmjs.
 node --experimental-transform-types apps/server/src/cli/agent-worker.ts --provider <provider> --model <model> --prompt-file <prompt> [--effort <level>] [--fallback-model <default model>] [--declared-provider <json>] [--agent-tools <json>] [--worker-variables <NAME,...>] [--session <id>] [--control <file> [--after <command id>] [--idle-minutes <n>]]
 ```
 
-The worker opens a session in a folder of its own under `$XDG_CACHE_HOME/devyard/pi-sessions` (`~/.cache/devyard/pi-sessions` without `XDG_CACHE_HOME`), gives the agent the coding tools of pi-durable (`read`, `write`, `edit` and `bash`) in the worktree, adds the `AGENTS.md` of the worktree to the system prompt, sends the prompt and ends when the run settles. `--session` reopens a session folder and adds the prompt to the same conversation: a question round of a phase with `continuesSession`, a drawer chat or an interactive phase whose host ended, and a steer that stopped a run in a container go on with their session; a session whose folder is gone fails the resumed run. Devyard never removes a session folder. `--declared-provider` carries a provider of the team, as JSON. `--agent-tools` carries the MCP servers and the skill folders of the team, as JSON; the worker connects to the servers and finds the skills before the first turn, and adds `tool_search`, a section that names the servers and a section that lists the skills (see [MCP servers](#mcp-servers) and [Skills](#skills)). `--worker-variables` names the variables that the tools of the agent do not get (see [Worker variables](#worker-variables)). With `--fallback-model`, a model that the provider does not know gives way to the default model of the profile, and the worker says so in a `message` line. A model that the provider does not have, also after a refresh of its models, fails the run with an `error` line that names it, a `runtime` failure. The worker exits 0 when the run ends with an answer, and 1 otherwise. When Devyard stops the worker (a timeout, **Stop step**, a quiet agent after its result), the worker closes its session first, which ends the commands its `bash` tool started, since those run in process groups of their own. Its output is the log of the step, one JSON line per event:
+The worker opens a session in a folder of its own under `$XDG_CACHE_HOME/devyard/pi-sessions` (`~/.cache/devyard/pi-sessions` without `XDG_CACHE_HOME`), gives the agent the coding tools of pi-durable (`read`, `write`, `edit` and `bash`) in the worktree, adds the `AGENTS.md` of the worktree to the system prompt, sends the prompt and ends when the run settles. `--session` resumes an existing session: it reopens its folder and adds the prompt to the same conversation. A new session takes no `--session`; it gets its id from the worker, in the first `session` line of the log. So a question round of a phase with `continuesSession`, a drawer chat or an interactive phase whose host ended, and a steer that stopped a run in a container go on with their session; a session whose folder is gone fails the resumed run. Devyard never removes a session folder. `--declared-provider` carries a provider of the team, as JSON. `--agent-tools` carries the MCP servers and the skill folders of the team, as JSON; the worker connects to the servers and finds the skills before the first turn, and adds `tool_search`, a section that names the servers and a section that lists the skills (see [MCP servers](#mcp-servers) and [Skills](#skills)). `--worker-variables` names the variables that the tools of the agent do not get (see [Worker variables](#worker-variables)). With `--fallback-model`, a model that the provider does not know gives way to the default model of the profile, and the worker says so in a `message` line. A model that the provider does not have, also after a refresh of its models, fails the run with an `error` line that names it, a `runtime` failure. The worker exits 0 when the run ends with an answer, and 1 otherwise. When Devyard stops the worker (a timeout, **Stop step**, a quiet agent after its result), the worker closes its session first, which ends the commands its `bash` tool started, since those run in process groups of their own. Its output is the log of the step, one JSON line per event:
 
 | `type` | Line |
 | --- | --- |
@@ -737,6 +770,7 @@ The worker opens a session in a folder of its own under `$XDG_CACHE_HOME/devyard
 | `tool` | A tool call: `name` and `input` |
 | `tool-error` | A tool call that failed: `name` and the `text` of its result |
 | `usage` | One model response: `model`, the tokens and `costUsd` |
+| `thinking` | A model response with thinking: `model`, and `tokens`, the thinking tokens, or `null` when the provider does not count them apart. The text of the thinking stays in the session files |
 | `rate-limit` | A rate limit event that the provider reported: `status` and `resetsAt` |
 | `turn` | A turn starts: the `id` of its command (`null` for the prompt of the command line) and its `origin`, `prompt` or `steer` |
 | `stop` | A turn ends: its `id`, `status` (`done` or `unanswered`) and the `reason`, `aborted` for a cancelled turn |

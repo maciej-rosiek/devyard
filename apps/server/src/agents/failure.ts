@@ -9,7 +9,7 @@ export interface ProcessExit {
 const ERROR_TEXT_LENGTH = 200;
 
 const PATTERNS: [FailureClass, RegExp][] = [
-  ['runtime', /is not installed|has no model\b/i],
+  ['runtime', /is not installed|has no model\b|refused the model\b/i],
   ['provider', /^(?=[\s\S]*\b403\b)(?=[\s\S]*(attention required|cloudflare|cf-ray))/i],
   [
     'auth',

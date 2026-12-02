@@ -1,10 +1,12 @@
 import { createProvider } from '@earendil-works/pi-ai';
-import type { Api, FetchFunction, Model, ModelAuth, Provider, ProviderStreams, StreamOptions } from '@earendil-works/pi-ai';
+import type { Api, FetchFunction, Model, ModelAuth, Provider, ProviderStreams, StreamOptions, ThinkingLevelMap } from '@earendil-works/pi-ai';
 import { anthropicMessagesApi } from '@earendil-works/pi-ai/api/anthropic-messages.lazy';
 import { openAICompletionsApi } from '@earendil-works/pi-ai/api/openai-completions.lazy';
 import { openAIResponsesApi } from '@earendil-works/pi-ai/api/openai-responses.lazy';
 import { z } from 'zod';
 import type { DeclaredModel, DeclaredProvider, ProviderApi } from '../../domain/providers.ts';
+import { EFFORTS } from '../../domain/tenancy.ts';
+import type { Effort } from '../../domain/tenancy.ts';
 import { tokenSource } from './provider-token.ts';
 import type { TokenSource } from './provider-token.ts';
 
@@ -21,6 +23,8 @@ const MODELS_PATH: Record<ProviderApi, string> = {
   'openai-completions': '/models',
   'anthropic-messages': '/v1/models',
 };
+
+const LEVELS_NAMED_IN_THE_REQUEST: Effort[] = ['xhigh', 'max'];
 
 const listedModelsSchema = z.object({ data: z.array(z.object({ id: z.string() })) });
 
@@ -66,7 +70,19 @@ function modelOf(declared: DeclaredProvider, model: DeclaredModel): Model<Api> {
     cost: model.cost,
     contextWindow: model.contextWindow,
     maxTokens: model.maxTokens,
+    ...(model.efforts.length === 0 ? {} : { thinkingLevelMap: thinkingLevelMapOf(model.efforts) }),
   };
+}
+
+function thinkingLevelMapOf(efforts: Effort[]): ThinkingLevelMap {
+  return Object.fromEntries(
+    EFFORTS.flatMap((effort): [Effort, Effort | null][] => {
+      if (!efforts.includes(effort)) {
+        return [[effort, null]];
+      }
+      return LEVELS_NAMED_IN_THE_REQUEST.includes(effort) ? [[effort, effort]] : [];
+    }),
+  );
 }
 
 async function discoveredModels(declared: DeclaredProvider, tokens: TokenSource, signal: AbortSignal): Promise<Model<Api>[]> {
