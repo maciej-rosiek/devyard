@@ -1,0 +1,67 @@
+sources:
+  - id: linear
+    kind: linear
+    name: Linear
+    config:
+      team: Acme Web
+      label: devyard
+      statusOrder:
+        - Triage
+        - Todo
+        - Backlog
+      openStatuses:
+        - Triage
+        - Todo
+      archiveStatuses:
+        dropped: Canceled
+    updates:
+      start:
+        status: In Progress
+        assignee: me
+      code-review:
+        status: In Review
+        ask: false
+      done:
+        status: Done
+        assignee: qa@acme.example
+    watches:
+      - id: linear-triage
+        name: Triage of Acme Web
+        workflow: triage
+        autoAccept: false
+        enabled: true
+        pollMinutes: 15
+        filter:
+          statuses:
+            - Triage
+      - id: linear-backlog
+        name: Backlog of Acme Web
+        workflow: delivery
+        autoAccept: false
+        enabled: true
+        pollMinutes: 15
+        filter: {}
+
+  - id: github
+    kind: github
+    name: GitHub
+    config:
+      repositories:
+        - acme/acme-web
+      statusLabels:
+        - in progress
+        - in review
+      label: devyard
+    watches:
+      - id: github-open
+        name: Open issues of acme-web
+        workflow: delivery
+        autoAccept: false
+        enabled: false
+        pollMinutes: 15
+        filter: {}
+
+  - id: manual
+    kind: manual
+    name: Manual
+    config: {}

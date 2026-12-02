@@ -1,0 +1,51 @@
+name: mocks
+title: Mocks
+description: Build three design mocks of a screen, for a person to pick one before the delivery.
+start: ready
+
+phases:
+  - id: ready
+    kind: command
+    title: Ready
+    lane: ready
+    checks: none
+    onPass: mocking
+
+  - id: mocking
+    kind: agent
+    title: Mocking
+    lane: working
+    sourceStatus: In Progress
+    prompt: mocks.md
+    counter: mockRounds
+    keepsEvidence: true
+    outcomes:
+      mocks-ready:
+        to: mocks-review
+        incrementCounter: mockRounds
+      failed: mocks-review
+    otherwise: mocks-review
+
+  - id: mocks-review
+    kind: person
+    title: Mocks review
+    lane: review
+    onMessage: mocking
+    actions:
+      - { id: deliver, label: Deliver the picked variant, style: primary, workflow: delivery }
+      - { id: request-changes, label: Revise the mocks, requiresText: true }
+      - { id: done, label: Mark as done, to: done }
+
+  - id: done
+    kind: done
+    title: Done
+    lane: done
+
+sideSteps:
+  - id: split
+    prompt: split.md
+    fastAgent: true
+  - id: merge
+    prompt: merge.md
+    fastAgent: true
+    takeItemChanges: true

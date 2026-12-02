@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Formatting
+        run: npx vp fmt --check
+      - name: Type check, lint, server tests, web tests, web build
+        run: pnpm verify
+
+  e2e:
+    name: Acceptance tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Keep the workspaces of the scenarios in one folder
+        run: |
+          mkdir -p "$RUNNER_TEMP/e2e"
+          echo "TMPDIR=$RUNNER_TEMP/e2e" >> "$GITHUB_ENV"
+      - name: Acceptance tests
+        run: pnpm test:e2e
+      - name: Keep the workspaces of the scenarios
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-workspaces
+          path: ${{ runner.temp }}/e2e
+          retention-days: 7
+
+  ci-ok:
+    name: CI passed
+    if: always()
+    needs: [verify, e2e]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Every job passed
+        run: |
+          test "${{ needs.verify.result }}" = success
+          test "${{ needs.e2e.result }}" = success

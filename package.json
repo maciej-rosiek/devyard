@@ -1,0 +1,76 @@
+{
+  "name": "devyard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Runs coding agents on the work of a team through workflows defined in files, and stops where a person must decide",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/maciej-rosiek/devyard.git"
+  },
+  "bin": {
+    "devyard": "bin/devyard"
+  },
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit && tsc --noEmit -p web && tsc --noEmit -p e2e",
+    "test": "vp test run",
+    "lint": "vp lint",
+    "dev:web": "vp dev web",
+    "dev:web:fixtures": "VITE_DEVYARD_FIXTURES=1 vp dev web",
+    "build:web": "vp build web",
+    "test:web": "vp -C web test run",
+    "test:e2e": "vp -C e2e test run",
+    "test:e2e:ui": "pnpm build:web && E2E_UI=1 vp -C e2e test run",
+    "db:up": "docker compose up -d postgres",
+    "prepare": "git config core.hooksPath .githooks || true",
+    "verify": "pnpm check && pnpm lint && pnpm test && pnpm test:web && pnpm build:web"
+  },
+  "dependencies": {
+    "@earendil-works/chord": "1.5.2",
+    "@earendil-works/pi-ai": "1.5.2",
+    "@earendil-works/pi-claude-code": "workspace:*",
+    "@earendil-works/pi-durable": "1.5.2",
+    "@hono/node-server": "2.1.7",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "better-sqlite3": "13.1.1",
+    "hono": "4.13.18",
+    "kysely": "0.29.8",
+    "pg": "8.23.1",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@base-ui/react": "1.9.0",
+    "@tailwindcss/vite": "4.3.5",
+    "@tanstack/react-query": "5.107.1",
+    "@tanstack/react-router": "1.170.46",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "22.20.5",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "lucide-react": "1.72.0",
+    "marked": "18.2.0",
+    "playwright": "1.63.0",
+    "quickpickle": "1.11.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "recharts": "3.10.1",
+    "tailwind-merge": "3.7.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.0.2",
+    "vite-plus": "1.6.0"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "better-sqlite3"
+    ]
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "/users/me": { "data": { "gid": "u1", "name": "Ada Example" } },
+  "/projects/p1/sections": {
+    "data": [
+      { "gid": "s1", "name": "Goals" },
+      { "gid": "s2", "name": "Later" },
+      { "gid": "s3", "name": "Other" }
+    ],
+    "next_page": null
+  },
+  "/sections/s1/tasks": {
+    "data": [
+      {
+        "gid": "g1",
+        "name": "ACME-10 - Checkout redesign",
+        "permalink_url": "https://app.asana.com/1/1/project/p1/task/g1",
+        "modified_at": "2026-11-01T10:00:00.000Z",
+        "completed": false,
+        "assignee": { "gid": "u2", "name": "Grace Example" },
+        "custom_fields": [
+          { "gid": "f-owner", "name": "Owner", "resource_subtype": "people", "display_value": "Ada Example", "people_value": [{ "gid": "u1" }] }
+        ]
+      },
+      {
+        "gid": "g2",
+        "name": "ACME-11 - Search",
+        "permalink_url": "https://app.asana.com/1/1/project/p1/task/g2",
+        "modified_at": "2026-11-01T10:00:00.000Z",
+        "completed": false,
+        "assignee": { "gid": "u2", "name": "Grace Example" },
+        "custom_fields": [
+          { "gid": "f-owner", "name": "Owner", "resource_subtype": "people", "display_value": "Grace Example", "people_value": [{ "gid": "u2" }] }
+        ]
+      }
+    ],
+    "next_page": null
+  },
+  "/sections/s2/tasks": {
+    "data": [
+      {
+        "gid": "g3",
+        "name": "ACME-12 - Reports",
+        "permalink_url": "https://app.asana.com/1/1/project/p1/task/g3",
+        "modified_at": "2026-11-02T10:00:00.000Z",
+        "completed": false,
+        "assignee": { "gid": "u1", "name": "Ada Example" },
+        "custom_fields": []
+      }
+    ],
+    "next_page": null
+  },
+  "/tasks/g1/subtasks": {
+    "data": [
+      {
+        "gid": "t1",
+        "name": "ACME-10-1 - [web] Cart page",
+        "permalink_url": "https://app.asana.com/1/1/project/p1/task/t1",
+        "modified_at": "2026-11-03T10:00:00.000Z",
+        "completed": false,
+        "assignee": { "gid": "u1", "name": "Ada Example" },
+        "custom_fields": [
+          {
+            "gid": "f-status",
+            "name": "Status",
+            "resource_subtype": "enum",
+            "display_value": "In Progress",
+            "enum_value": { "gid": "o-progress", "name": "In Progress" }
+          },
+          { "gid": "f-estimate", "name": "Estimate", "resource_subtype": "number", "display_value": "4", "number_value": 4 }
+        ]
+      },
+      {
+        "gid": "t2",
+        "name": "Security review",
+        "permalink_url": "https://app.asana.com/1/1/project/p1/task/t2",
+        "modified_at": "2026-11-03T10:00:00.000Z",
+        "completed": false,
+        "assignee": null,
+        "custom_fields": []
+      },
+      {
+        "gid": "t3",
+        "name": "ACME-10-2 - [api] Prices",
+        "permalink_url": "https://app.asana.com/1/1/project/p1/task/t3",
+        "modified_at": "2026-11-03T10:00:00.000Z",
+        "completed": true,
+        "assignee": null,
+        "custom_fields": []
+      }
+    ],
+    "next_page": null
+  },
+  "/tasks/t1/subtasks": {
+    "data": [
+      {
+        "gid": "t11",
+        "name": "ACME-10-1-1 - Empty cart message",
+        "permalink_url": "https://app.asana.com/1/1/project/p1/task/t11",
+        "modified_at": "2026-11-04T10:00:00.000Z",
+        "completed": false,
+        "assignee": null,
+        "custom_fields": [{ "gid": "f-status", "name": "Status", "resource_subtype": "enum", "display_value": null, "enum_value": null }]
+      }
+    ],
+    "next_page": null
+  },
+  "/tasks/g3/subtasks": {
+    "data": [
+      {
+        "gid": "t4",
+        "name": "[web] Export button",
+        "permalink_url": "https://app.asana.com/1/1/project/p1/task/t4",
+        "modified_at": "2026-11-05T10:00:00.000Z",
+        "completed": false,
+        "assignee": { "gid": "u2", "name": "Grace Example" },
+        "custom_fields": [
+          {
+            "gid": "f-status",
+            "name": "Status",
+            "resource_subtype": "enum",
+            "display_value": "Open",
+            "enum_value": { "gid": "o-open", "name": "Open" }
+          }
+        ]
+      }
+    ],
+    "next_page": null
+  },
+  "/tasks/t4/subtasks": { "data": [], "next_page": null }
+}

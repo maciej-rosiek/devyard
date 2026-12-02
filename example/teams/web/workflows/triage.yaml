@@ -1,0 +1,50 @@
+name: triage
+title: Triage
+description: Read a new issue, write a short assessment and propose the workflow that fits it. A person accepts the proposal or drops the issue.
+start: ready
+
+phases:
+  - id: ready
+    kind: command
+    title: Ready
+    lane: ready
+    checks: none
+    onPass: triaging
+
+  - id: triaging
+    kind: agent
+    title: Triaging
+    lane: working
+    prompt: triage.md
+    fastAgent: true
+    takeItemChanges: true
+    outcomes:
+      assessed: triage-review
+      failed: triage-review
+    otherwise: triage-review
+
+  - id: triage-review
+    kind: person
+    title: Triage review
+    lane: waiting
+    onMessage: triaging
+    actions:
+      - { id: accept-to-delivery, label: Deliver it, style: primary, workflow: delivery }
+      - { id: accept-to-mocks, label: Make mocks first, workflow: mocks }
+      - { id: drop, label: Drop, style: danger, to: dropped }
+
+  - id: dropped
+    kind: person
+    title: Dropped
+    lane: done
+    actions:
+      - { id: restore, label: Restore, to: triage-review }
+
+sideSteps:
+  - id: split
+    prompt: split.md
+    fastAgent: true
+  - id: merge
+    prompt: merge.md
+    fastAgent: true
+    takeItemChanges: true

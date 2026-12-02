@@ -1,0 +1,94 @@
+{
+  "/users/me": {
+    "data": {
+      "gid": "u1",
+      "name": "Ada Example"
+    }
+  },
+  "/users/me/user_task_list": {
+    "data": {
+      "gid": "l1",
+      "name": "My tasks"
+    }
+  },
+  "/user_task_lists/l1/tasks": {
+    "data": [
+      {
+        "gid": "m1",
+        "name": "ACME-31 - Rotate the API keys",
+        "permalink_url": "https://app.asana.com/1/1/project/p7/task/m1",
+        "modified_at": "2026-11-03T08:00:00.000Z",
+        "completed": false,
+        "assignee": {
+          "gid": "u1",
+          "name": "Ada Example"
+        },
+        "assignee_section": {
+          "gid": "as1",
+          "name": "Today"
+        },
+        "projects": [
+          {
+            "gid": "p7",
+            "name": "Platform",
+            "permalink_url": "https://app.asana.com/1/1/project/p7"
+          }
+        ],
+        "custom_fields": [
+          {
+            "gid": "f-status",
+            "name": "Status",
+            "enum_value": {
+              "gid": "o1",
+              "name": "In Progress"
+            }
+          }
+        ]
+      },
+      {
+        "gid": "m2",
+        "name": "Answer the vendor",
+        "permalink_url": "https://app.asana.com/1/1/task/m2",
+        "modified_at": "2026-11-03T09:00:00.000Z",
+        "completed": false,
+        "assignee": {
+          "gid": "u1",
+          "name": "Ada Example"
+        },
+        "assignee_section": {
+          "gid": "as2",
+          "name": "Later"
+        },
+        "projects": [],
+        "custom_fields": []
+      },
+      {
+        "gid": "m3",
+        "name": "ACME-32 - Check the key rotation in staging",
+        "permalink_url": "https://app.asana.com/1/1/task/m3",
+        "modified_at": "2026-11-03T10:00:00.000Z",
+        "completed": false,
+        "assignee": {
+          "gid": "u1",
+          "name": "Ada Example"
+        },
+        "assignee_section": {
+          "gid": "as1",
+          "name": "Today"
+        },
+        "projects": [],
+        "parent": {
+          "projects": [
+            {
+              "gid": "p7",
+              "name": "Platform",
+              "permalink_url": "https://app.asana.com/1/1/project/p7"
+            }
+          ]
+        },
+        "custom_fields": []
+      }
+    ],
+    "next_page": null
+  }
+}

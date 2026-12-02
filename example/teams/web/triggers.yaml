@@ -1,0 +1,29 @@
+triggers:
+  - id: weekly-dependencies
+    name: Weekly dependency check
+    kind: schedule
+    workflow: delivery
+    cron: '0 9 * * 1'
+    timeZone: Europe/Berlin
+    title: Update the dependencies of acme-web, week of {date}
+    description: Update the dependencies that have a new version, run the gate, and list what changed.
+
+  - id: crashes
+    name: Crashes from the error tracker
+    kind: webhook
+    workflow: triage
+    secretEnv: DEVYARD_HOOK_SECRET_CRASHES
+    match:
+      - { path: level, in: [fatal, error] }
+    title: 'Crash: {body.title}'
+    description: '{body.message}'
+    dedupe: '{body.issue_id}'
+
+  - id: pull-request-feedback
+    name: Failed checks and requested changes
+    kind: pull-request
+    events: [checks-failed, changes-requested]
+    from: [code-review]
+    to: building
+    resetCounters: [buildRounds]
+    pollMinutes: 5

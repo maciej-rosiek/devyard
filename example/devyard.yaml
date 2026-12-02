@@ -1,0 +1,7 @@
+organizations:
+  - slug: acme
+    name: Acme
+    teams:
+      - slug: web
+        name: Acme Web
+        dir: teams/web

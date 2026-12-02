@@ -1,0 +1,109 @@
+name: discovery
+title: Discovery
+description: Work the item out with an agent on the running software until a person says this is it, then write the spec from what was built, add tests, pass the gate, review, and open the draft pull requests on a click.
+start: ready
+
+phases:
+  - id: ready
+    kind: command
+    title: Ready
+    lane: ready
+    checks: none
+    onPass: shaping
+
+  - id: shaping
+    kind: interactive
+    title: Shaping
+    lane: waiting
+    sourceStatus: In Progress
+    prompt: shape.md
+    actions:
+      - id: settle
+        label: This is it
+        description: An agent writes the spec and the tests from what was built, then the gate, the review and the code review follow.
+        style: primary
+        to: recording
+      - id: hand-over
+        label: Take it to a local session
+        description: The item waits for you to continue in your own tools; from there you shape it again with the agent or send it to build.
+        to: needs-session
+
+  - id: recording
+    kind: agent
+    title: Recording
+    lane: working
+    prompt: record.md
+    keepsEvidence: true
+    outcomes:
+      recorded:
+        to: gate
+        incrementCounter: buildRounds
+      needs-session: needs-session
+      failed: needs-session
+    otherwise: needs-session
+
+  - id: building
+    kind: agent
+    title: Building
+    lane: working
+    prompt: build.md
+    counter: buildRounds
+    keepsEvidence: true
+    outcomes:
+      built:
+        to: gate
+        incrementCounter: buildRounds
+      needs-session: needs-session
+      failed: needs-session
+    otherwise: needs-session
+
+  - id: gate
+    kind: command
+    title: Gate
+    lane: working
+    onPass: reviewing
+    onFail:
+      to: building
+      guards:
+        - { kind: maxRounds, counter: buildRounds, limit: 3 }
+      fallback: needs-session
+
+  - id: reviewing
+    kind: agent
+    title: Reviewing
+    lane: working
+    prompt: review.md
+    forbidsChanges: true
+    outcomes:
+      reviewed: code-review
+    otherwise: code-review
+
+  - id: needs-session
+    kind: person
+    title: Local session
+    lane: waiting
+    form: session
+    actions:
+      - { id: shape-again, label: Shape it again with the agent, style: primary, to: shaping }
+      - { id: build, label: 'The spec is done: build', to: building, resetCounters: [buildRounds] }
+
+  - id: code-review
+    kind: person
+    title: Code review
+    lane: review
+    sourceStatus: In Review
+    form: code-review
+    actions:
+      - { id: publish, label: Open draft pull requests, style: primary, runs: publish }
+      - { id: done, label: Mark as done, to: done }
+      - { id: request-changes, label: Request changes, requiresText: true, to: building, resetCounters: [buildRounds] }
+
+  - id: done
+    kind: done
+    title: Done
+    lane: done
+
+sideSteps:
+  - id: publish
+    prompt: publish.md
+    usesEvidence: true

@@ -1,0 +1,108 @@
+settings:
+  homeDir: ../..
+  branchTemplate: feat/{slug}
+  itemDocsDir: docs/items
+  codeHost: github
+  repositories:
+    - { name: acme-web, cloneUrl: git@github.com:acme/acme-web.git, defaultBranch: main }
+    - { name: acme-api, cloneUrl: git@github.com:acme/acme-api.git, defaultBranch: main }
+  executor:
+    kind: git-worktree
+    root: ../../.devyard/worktrees
+  limits:
+    parallelItems: 2
+    agentTimeoutMinutes: 60
+  gate:
+    - name: acme-web
+      dir: repos/acme-web
+      command: pnpm verify
+    - name: acme-api
+      dir: repos/acme-api
+      command: pnpm verify
+  links:
+    - label: acme-web
+      url: https://github.com/acme/acme-web
+    - label: acme-api
+      url: https://github.com/acme/acme-api
+  providers:
+    - id: gateway-openai
+      name: Company gateway (OpenAI models)
+      api: openai-responses
+      baseUrl: https://llm-gateway.example.com/v1
+      token: { command: [token-cli, token, -n, devyard], refreshMinutes: 50 }
+      models: discover
+      modelPrefix: openai/
+      contextWindow: 272000
+      maxTokens: 128000
+  skills: [skills]
+  defaultAgent:
+    profile: claude
+    model: ''
+    effort: ''
+  agents:
+    - name: claude
+      provider: claude-code
+      default:
+        model: claude-sonnet-5-5
+        effort: medium
+      fast:
+        model: claude-haiku-5-5
+        effort: low
+      models: [claude-fable-5-2, claude-opus-5-5, claude-sonnet-5-5, claude-haiku-5-5]
+      efforts: [low, medium, high, xhigh, max]
+
+    - name: anthropic
+      provider: anthropic
+      default:
+        model: claude-sonnet-5-5
+        effort: medium
+      fast:
+        model: claude-haiku-5-5
+        effort: low
+
+    - name: openai
+      provider: openai
+      default:
+        model: gpt-5.6-terra
+        effort: medium
+      fast:
+        model: gpt-5.6-luna
+        effort: low
+
+    - name: copilot
+      provider: github-copilot
+      default:
+        model: gpt-5.6-terra
+        effort: medium
+      fast:
+        model: gpt-5.4-nano
+        effort: low
+
+    - name: gateway
+      provider: gateway-openai
+      default:
+        model: openai/gpt-5.6-terra
+        effort: medium
+      fast:
+        model: openai/gpt-5.6-luna
+        effort: low
+  scoring:
+    enabled: true
+    waitForFollowUpMinutes: 1440
+    batchSize: 8
+    scorers:
+      - id: quality
+        prompt: score.md
+        phases: [specifying, building, reviewing, adopting, publish]
+        sample: 1
+  promptTuning:
+    enabled: false
+    cron: '0 7 * * 1'
+    minRuns: 5
+    threshold: 0.7
+    prompt: tune-prompt.md
+    apply: pull-request
+    branchPrefix: devyard/prompt-
+  reviewGuide:
+    enabled: true
+    prompt: review-guide.md

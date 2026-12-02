@@ -1,0 +1,33 @@
+#!/usr/bin/env node
+import { spawnSync } from 'node:child_process';
+import { appendFileSync } from 'node:fs';
+
+const args = process.argv.slice(2);
+appendFileSync(process.env.FAKE_DOCKER_CALLS, `${JSON.stringify(args)}\n`);
+
+if (args[0] === 'network' && args[1] === 'inspect') process.exit(1);
+if (args[0] === 'container' && args[1] === 'inspect') process.exit(1);
+if (args[0] !== 'run' || args.includes('--detach')) process.exit(0);
+
+const withValue = new Set(['--name', '--label', '--user', '--workdir', '--volume', '--env', '--cpus', '--memory', '--pids-limit', '--network']);
+let index = 1;
+let workdir = process.cwd();
+const env = {};
+while (index < args.length && args[index].startsWith('--')) {
+  const flag = args[index];
+  const value = args[index + 1];
+  if (flag === '--workdir') workdir = value;
+  if (flag === '--env') {
+    const at = value.indexOf('=');
+    if (at === -1) env[value] = process.env[value];
+    else env[value.slice(0, at)] = value.slice(at + 1);
+  }
+  index += withValue.has(flag) ? 2 : 1;
+}
+for (const [key, value] of Object.entries(env)) {
+  if (value?.startsWith('/cache')) env[key] = value.replace('/cache', process.env.XDG_CACHE_HOME);
+}
+const [, program, ...rest] = args.slice(index);
+const passed = { PATH: process.env.PATH, AGENT_TEST_PROVIDERS: process.env.AGENT_TEST_PROVIDERS };
+const result = spawnSync(program, rest, { cwd: workdir, env: { ...passed, ...env }, stdio: 'inherit' });
+process.exit(result.status ?? 1);

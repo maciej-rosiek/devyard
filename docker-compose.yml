@@ -1,0 +1,13 @@
+services:
+  postgres:
+    image: postgres:18.1
+    environment:
+      POSTGRES_USER: devyard
+      POSTGRES_PASSWORD: devyard
+      POSTGRES_DB: devyard
+    ports:
+      - '5433:5432'
+    volumes:
+      - devyard-postgres:/var/lib/postgresql
+volumes:
+  devyard-postgres:

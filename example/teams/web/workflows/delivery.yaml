@@ -1,0 +1,153 @@
+name: delivery
+title: Delivery
+description: Specify the item with inline questions, build it until the gate passes, review the build, and open the draft pull requests on a click.
+start: ready
+takeOver: adopting
+
+phases:
+  - id: ready
+    kind: command
+    title: Ready
+    lane: ready
+    checks: none
+    onPass: specifying
+
+  - id: specifying
+    kind: agent
+    title: Specifying
+    lane: working
+    sourceStatus: In Progress
+    prompt: specify.md
+    counter: inlineRounds
+    takeItemChanges: true
+    readsQuestions: true
+    continuesSession: true
+    outcomes:
+      needs-input:
+        to: needs-input
+        guards:
+          - { kind: maxRounds, counter: inlineRounds, limit: 2 }
+          - { kind: maxExpectedRounds, limit: 2 }
+          - { kind: maxQuestions, limit: 5 }
+        fallback: needs-session
+        incrementCounter: inlineRounds
+      spec-ready:
+        to: spec-review
+        guards:
+          - { kind: noOpenDecisions }
+        fallback: needs-session
+      needs-session: needs-session
+      failed: needs-session
+    otherwise: needs-session
+
+  - id: adopting
+    kind: agent
+    title: Adopting
+    lane: working
+    sourceStatus: In Progress
+    prompt: adopt.md
+    takeItemChanges: true
+    readsQuestions: true
+    outcomes:
+      ready-for-review: code-review
+      continue-build:
+        to: building
+        resetCounters: [buildRounds]
+      spec-ready: spec-review
+      needs-input: needs-input
+      needs-session: needs-session
+      failed: needs-session
+    otherwise: needs-session
+
+  - id: needs-input
+    kind: person
+    title: Questions
+    lane: waiting
+    form: questions
+    onMessage: specifying
+    actions:
+      - { id: answer, label: Send answers, style: primary }
+
+  - id: needs-session
+    kind: person
+    title: Local session
+    lane: waiting
+    form: session
+    onMessage: specifying
+    actions:
+      - { id: answer, label: Send answer, style: primary, requiresText: true }
+      - { id: build, label: 'The spec is approved: build', to: building, resetCounters: [buildRounds] }
+
+  - id: spec-review
+    kind: person
+    title: Spec review
+    lane: waiting
+    form: spec-review
+    actions:
+      - { id: approve, label: Approve the spec and build, style: primary, to: building, resetCounters: [buildRounds] }
+      - { id: request-changes, label: Request changes, requiresText: true, to: specifying, resetCounters: [inlineRounds] }
+
+  - id: building
+    kind: agent
+    title: Building
+    lane: working
+    sourceStatus: In Progress
+    prompt: build.md
+    counter: buildRounds
+    keepsEvidence: true
+    outcomes:
+      built:
+        to: gate
+        incrementCounter: buildRounds
+      needs-session: needs-session
+      failed: needs-session
+    otherwise: needs-session
+
+  - id: gate
+    kind: command
+    title: Gate
+    lane: working
+    onPass: reviewing
+    onFail:
+      to: building
+      guards:
+        - { kind: maxRounds, counter: buildRounds, limit: 3 }
+      fallback: needs-session
+
+  - id: reviewing
+    kind: agent
+    title: Reviewing
+    lane: working
+    prompt: review.md
+    forbidsChanges: true
+    outcomes:
+      reviewed: code-review
+    otherwise: code-review
+
+  - id: code-review
+    kind: person
+    title: Code review
+    lane: review
+    sourceStatus: In Review
+    form: code-review
+    actions:
+      - { id: publish, label: Open draft pull requests, style: primary, runs: publish }
+      - { id: done, label: Mark as done, to: done }
+      - { id: request-changes, label: Request changes, requiresText: true, to: building, resetCounters: [buildRounds] }
+
+  - id: done
+    kind: done
+    title: Done
+    lane: done
+
+sideSteps:
+  - id: publish
+    prompt: publish.md
+    usesEvidence: true
+  - id: split
+    prompt: split.md
+    fastAgent: true
+  - id: merge
+    prompt: merge.md
+    fastAgent: true
+    takeItemChanges: true

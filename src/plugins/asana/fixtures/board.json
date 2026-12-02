@@ -1,0 +1,64 @@
+{
+  "/users/me": { "data": { "gid": "u1", "name": "Ada Example" } },
+  "/projects/p2": { "data": { "gid": "p2", "permalink_url": "https://app.asana.com/1/1/project/p2" } },
+  "/projects/p2/sections": {
+    "data": [
+      { "gid": "s1", "name": "To do" },
+      { "gid": "s2", "name": "Doing" },
+      { "gid": "s3", "name": "Done" }
+    ],
+    "next_page": null
+  },
+  "/sections/s1/tasks": {
+    "data": [
+      {
+        "gid": "b1",
+        "name": "Fix the login timeout",
+        "permalink_url": "https://app.asana.com/1/1/project/p2/task/b1",
+        "modified_at": "2026-11-02T09:00:00.000Z",
+        "completed": false,
+        "assignee": null,
+        "custom_fields": []
+      }
+    ],
+    "next_page": null
+  },
+  "/sections/s2/tasks": {
+    "data": [
+      {
+        "gid": "b2",
+        "name": "Export to CSV",
+        "permalink_url": "https://app.asana.com/1/1/project/p2/task/b2",
+        "modified_at": "2026-11-02T10:00:00.000Z",
+        "completed": false,
+        "assignee": { "gid": "u1", "name": "Ada Example" },
+        "custom_fields": []
+      }
+    ],
+    "next_page": null
+  },
+  "/tasks/b1/subtasks": { "data": [], "next_page": null },
+  "/tasks/b2/subtasks": {
+    "data": [
+      {
+        "gid": "b21",
+        "name": "Escape commas",
+        "permalink_url": "https://app.asana.com/1/1/project/p2/task/b21",
+        "modified_at": "2026-11-02T11:00:00.000Z",
+        "completed": false,
+        "assignee": { "gid": "u2", "name": "Grace Example" },
+        "custom_fields": []
+      },
+      {
+        "gid": "b22",
+        "name": "Old draft",
+        "permalink_url": "https://app.asana.com/1/1/project/p2/task/b22",
+        "modified_at": "2026-11-01T11:00:00.000Z",
+        "completed": true,
+        "assignee": null,
+        "custom_fields": []
+      }
+    ],
+    "next_page": null
+  }
+}

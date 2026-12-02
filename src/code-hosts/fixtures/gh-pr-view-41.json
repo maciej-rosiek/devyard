@@ -1,0 +1,7 @@
+{
+  "title": "Show the site in the report header",
+  "headRefName": "feat/site-header",
+  "baseRefName": "main",
+  "updatedAt": "2026-11-01T10:00:00Z",
+  "body": "Task: https://tracker.example/acme/issue/1200/site-header\n\nAlso see https://tracker.example/acme/issue/1300."
+}

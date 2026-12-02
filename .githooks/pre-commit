@@ -1,0 +1,16 @@
+#!/bin/sh
+set -e
+staged=$(git diff --cached --name-only --diff-filter=ACMR | grep -v '^packages/' | grep -E '\.(ts|tsx|js|mjs|cjs|json|css|html|ya?ml)$' || true)
+[ -z "$staged" ] && exit 0
+partial=$(git diff --name-only -- $staged)
+whole=$(for file in $staged; do printf '%s\n' "$partial" | grep -qxF "$file" || printf '%s\n' "$file"; done)
+if [ -n "$whole" ]; then
+  npx vp fmt $whole >/dev/null
+  git add -- $whole
+fi
+if [ -n "$partial" ] && ! npx vp fmt --check $partial >/dev/null 2>&1; then
+  printf 'pre-commit: these files have unstaged changes and are not formatted. Run npx vp fmt on them:\n%s\n' "$partial" >&2
+  exit 1
+fi
+code=$(printf '%s\n' "$staged" | grep -E '\.(ts|tsx|js|mjs|cjs)$' || true)
+[ -z "$code" ] || npx vp lint --deny-warnings $code

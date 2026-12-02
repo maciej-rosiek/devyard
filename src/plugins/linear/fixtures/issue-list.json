@@ -1,0 +1,51 @@
+{
+  "viewer": "Ada Example",
+  "viewerEmail": "ada.example@example.invalid",
+  "issues": [
+    {
+      "identifier": "ACME-23",
+      "title": "Move the old reports into the new portal",
+      "url": "https://linear.app/acme/issue/ACME-23/move-the-old-reports-into-the-new-portal",
+      "status": "Epics",
+      "assignee": "",
+      "priority": "",
+      "estimate": "",
+      "labels": ["Accepted"],
+      "project": "Reporting portal",
+      "createdBy": "grace.example@example.invalid",
+      "createdAt": "2026-07-31T10:41:26.996Z",
+      "updatedAt": "2026-11-09T08:01:03.436Z",
+      "dueDate": ""
+    },
+    {
+      "identifier": "ACME-151",
+      "title": "Make the nightly snapshot job retry on timeouts",
+      "url": "https://linear.app/acme/issue/ACME-151/make-the-nightly-snapshot-job-retry-on-timeouts",
+      "status": "Blocked",
+      "assignee": "grace.example@example.invalid",
+      "priority": "",
+      "estimate": "",
+      "labels": ["to be refined"],
+      "project": "Data freshness",
+      "createdBy": "grace.example@example.invalid",
+      "createdAt": "2026-10-23T07:31:29.894Z",
+      "updatedAt": "2026-11-09T07:57:46.814Z",
+      "dueDate": ""
+    },
+    {
+      "identifier": "ACME-174",
+      "title": "Show the failed orders on the dashboard",
+      "url": "https://linear.app/acme/issue/ACME-174/show-the-failed-orders",
+      "status": "Current Sprint",
+      "assignee": "Ada Example",
+      "priority": "High",
+      "estimate": "2 Points",
+      "labels": ["Accepted"],
+      "project": "",
+      "createdBy": "Ada Example",
+      "createdAt": "2026-11-02T09:56:02.501Z",
+      "updatedAt": "2026-11-10T09:56:02.501Z",
+      "dueDate": null
+    }
+  ]
+}
