@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Devyard: coding agents on your team's issues</title>
+    <meta
+      name="description"
+      content="Devyard runs coding agents on your team's issues, through workflows you define in YAML, and stops where a person must decide. Open source, MIT."
+    />
+    <meta property="og:title" content="Devyard" />
+    <meta property="og:description" content="Coding agents on your team's issues, through workflows in YAML, with a person where it matters." />
+    <meta property="og:image" content="media/board-light.png" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23262626'/%3E%3Ctext x='16' y='22' font-family='sans-serif' font-size='17' font-weight='600' fill='%23fafafa' text-anchor='middle'%3ED%3C/text%3E%3C/svg%3E"
+    />
+    <script>
+      try {
+        var savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'light' || savedTheme === 'dark') document.documentElement.setAttribute('data-theme', savedTheme);
+      } catch (e) {}
+    </script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" />
+    <style>
+      :root {
+        --background: #fafafa;
+        --foreground: #262626;
+        --card: #ffffff;
+        --muted: #f0f0f0;
+        --muted-foreground: #737373;
+        --accent: #f2f2f2;
+        --border: #e5e5e5;
+        --input: #e0e0e0;
+        --ring: #a3a3a3;
+        --primary: #262626;
+        --primary-foreground: #fafafa;
+        --store: #fdf6e3;
+        --store-border: #ecd9a8;
+        --external: #eef7ee;
+        --external-border: #c4e0c4;
+        --warn: #fdf6e3;
+        --warn-border: #ecd9a8;
+        --warn-foreground: #8a5a00;
+        --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+        --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.08);
+        --shadow-lg: 0 12px 40px -12px rgb(0 0 0 / 0.18);
+        --radius: 10px;
+        --font-sans: 'Geist', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --font-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) {
+          --background: #1f1f1f;
+          --foreground: #e5e5e5;
+          --card: #292929;
+          --muted: #3a3a3a;
+          --muted-foreground: #a3a3a3;
+          --accent: #333333;
+          --border: #3b3b3b;
+          --input: #4a4a4a;
+          --ring: #737373;
+          --primary: #e5e5e5;
+          --primary-foreground: #262626;
+          --store: #3a3322;
+          --store-border: #5c4f2e;
+          --external: #26332a;
+          --external-border: #3d5443;
+          --warn: #3a3322;
+          --warn-border: #5c4f2e;
+          --warn-foreground: #e8c37a;
+          --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.4);
+          --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.5);
+          --shadow-lg: 0 12px 40px -12px rgb(0 0 0 / 0.7);
+          color-scheme: dark;
+        }
+        :root:not([data-theme='light']) .shot-light {
+          display: none;
+        }
+        :root:not([data-theme='light']) .shot-dark {
+          display: block;
+        }
+      }
+      :root[data-theme='dark'] {
+        --background: #1f1f1f;
+        --foreground: #e5e5e5;
+        --card: #292929;
+        --muted: #3a3a3a;
+        --muted-foreground: #a3a3a3;
+        --accent: #333333;
+        --border: #3b3b3b;
+        --input: #4a4a4a;
+        --ring: #737373;
+        --primary: #e5e5e5;
+        --primary-foreground: #262626;
+        --store: #3a3322;
+        --store-border: #5c4f2e;
+        --external: #26332a;
+        --external-border: #3d5443;
+        --warn: #3a3322;
+        --warn-border: #5c4f2e;
+        --warn-foreground: #e8c37a;
+        --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.4);
+        --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.5);
+        --shadow-lg: 0 12px 40px -12px rgb(0 0 0 / 0.7);
+        color-scheme: dark;
+      }
+      :root[data-theme='dark'] .shot-light {
+        display: none;
+      }
+      :root[data-theme='dark'] .shot-dark {
+        display: block;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--background);
+        color: var(--foreground);
+        font: 15px/1.6 var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 20px 16px 64px;
+      }
+      .narrow {
+        max-width: 72ch;
+        margin-left: auto;
+        margin-right: auto;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 20px;
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+        font-size: 1.05rem;
+        letter-spacing: -0.01em;
+        text-decoration: none;
+      }
+      .mark {
+        width: 28px;
+        height: 28px;
+        border-radius: 7px;
+        background: var(--primary);
+        color: var(--primary-foreground);
+        display: grid;
+        place-items: center;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .nav {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .nav a {
+        color: var(--muted-foreground);
+        text-decoration: none;
+        font-size: 0.9rem;
+        font-weight: 500;
+      }
+      .nav a:hover {
+        color: var(--foreground);
+      }
+
+      .hero {
+        text-align: center;
+        padding: 48px 0 32px;
+      }
+      .eyebrow {
+        display: inline-flex;
+        border: 1px solid var(--warn-border);
+        background: var(--warn);
+        color: var(--warn-foreground);
+        border-radius: 999px;
+        padding: 2px 10px;
+        font-size: 12px;
+        font-weight: 500;
+        margin-bottom: 20px;
+      }
+      h1 {
+        font-size: clamp(2rem, 5vw, 3.1rem);
+        line-height: 1.1;
+        font-weight: 600;
+        letter-spacing: -0.035em;
+        margin: 0 auto 16px;
+        max-width: 20ch;
+        text-wrap: balance;
+      }
+      .lede {
+        font-size: 1.1rem;
+        color: var(--muted-foreground);
+        max-width: 58ch;
+        margin: 0 auto 28px;
+        text-wrap: pretty;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+      }
+      .button {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 40px;
+        padding: 0 18px;
+        border-radius: 8px;
+        font-weight: 500;
+        font-size: 0.95rem;
+        text-decoration: none;
+        border: 1px solid var(--input);
+        background: var(--card);
+        color: var(--foreground);
+        box-shadow: var(--shadow-xs);
+      }
+      .button:hover {
+        background: var(--accent);
+      }
+      .button.primary {
+        background: var(--primary);
+        color: var(--primary-foreground);
+        border-color: var(--primary);
+      }
+      .button.primary:hover {
+        opacity: 0.9;
+      }
+      .button svg {
+        width: 16px;
+        height: 16px;
+        fill: currentColor;
+      }
+
+      .shot {
+        margin: 32px 0 8px;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: var(--shadow-lg);
+        background: var(--card);
+      }
+      .shot img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .shot .shot-dark {
+        display: none;
+      }
+      .caption {
+        text-align: center;
+        color: var(--muted-foreground);
+        font-size: 0.85rem;
+        margin: 10px 0 0;
+      }
+
+      h2 {
+        font-size: 1.6rem;
+        line-height: 1.2;
+        font-weight: 600;
+        letter-spacing: -0.025em;
+        margin: 80px 0 8px;
+        text-align: center;
+        text-wrap: balance;
+      }
+      .sub {
+        text-align: center;
+        color: var(--muted-foreground);
+        margin: 0 auto 28px;
+        max-width: 60ch;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 14px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 18px 18px 16px;
+        box-shadow: var(--shadow-xs);
+      }
+      .card h3 {
+        margin: 0 0 6px;
+        font-size: 1rem;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      .card p {
+        margin: 0;
+        color: var(--muted-foreground);
+        font-size: 0.92rem;
+      }
+
+      a {
+        color: var(--foreground);
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        text-decoration-color: var(--border);
+      }
+      a:hover {
+        text-decoration-color: var(--foreground);
+      }
+      code {
+        font-family: var(--font-mono);
+        font-size: 0.85em;
+        font-weight: 500;
+        background: var(--muted);
+        border-radius: 4px;
+        padding: 1px 4px;
+      }
+      pre {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        line-height: 1.7;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 14px 16px;
+        overflow-x: auto;
+        box-shadow: var(--shadow-xs);
+      }
+      pre code {
+        background: none;
+        padding: 0;
+        font-weight: 400;
+      }
+      pre .prompt {
+        color: var(--muted-foreground);
+        user-select: none;
+      }
+
+      .seg {
+        display: inline-flex;
+        border: 1px solid var(--input);
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: var(--shadow-xs);
+      }
+      .seg button {
+        height: 32px;
+        width: 34px;
+        border: 0;
+        padding: 0;
+        display: grid;
+        place-items: center;
+        background: transparent;
+        color: var(--muted-foreground);
+        cursor: pointer;
+      }
+      .seg button + button {
+        border-left: 1px solid var(--input);
+      }
+      .seg button:hover {
+        background: var(--accent);
+      }
+      .seg button[aria-pressed='true'] {
+        background: var(--accent);
+        color: var(--foreground);
+      }
+      .seg button:focus-visible {
+        outline: none;
+        box-shadow: inset 0 0 0 2px var(--ring);
+      }
+      .seg svg {
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .flow {
+        --w: 220px;
+        --g: 24px;
+        --line: var(--ring);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin: 24px 0;
+      }
+      .step {
+        display: flex;
+        gap: var(--g);
+        justify-content: center;
+      }
+      .box {
+        width: var(--w);
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        text-align: center;
+        font-size: 0.9rem;
+        font-weight: 600;
+        line-height: 1.35;
+        box-shadow: var(--shadow-sm);
+      }
+      .box small {
+        display: block;
+        margin-top: 2px;
+        color: var(--muted-foreground);
+        font-size: 0.78rem;
+        font-weight: 400;
+        overflow-wrap: anywhere;
+      }
+      .box.store {
+        background: var(--store);
+        border-color: var(--store-border);
+      }
+      .box.external {
+        background: var(--external);
+        border-color: var(--external-border);
+      }
+      .down {
+        position: relative;
+        width: 2px;
+        height: 30px;
+        background: var(--line);
+        margin-bottom: 6px;
+      }
+      .down::after {
+        content: '';
+        position: absolute;
+        left: -5px;
+        bottom: -6px;
+        border: 6px solid transparent;
+        border-bottom: 0;
+        border-top: 7px solid var(--line);
+      }
+      .down[data-label]::before {
+        content: attr(data-label);
+        position: absolute;
+        left: 12px;
+        top: 6px;
+        white-space: nowrap;
+        color: var(--muted-foreground);
+        font-size: 0.75rem;
+      }
+      .merge,
+      .split {
+        --n: 3;
+        --bar: linear-gradient(var(--line), var(--line));
+        width: calc((var(--n) - 1) * (var(--w) + var(--g)) + 2px);
+        position: relative;
+      }
+      .merge {
+        height: 14px;
+        background:
+          var(--bar) left top / 2px 100% no-repeat,
+          var(--bar) center top / 2px 100% no-repeat,
+          var(--bar) right top / 2px 100% no-repeat,
+          var(--bar) center bottom / 100% 2px no-repeat;
+      }
+      .split {
+        height: 26px;
+        margin-bottom: 6px;
+        background:
+          var(--bar) center top / 2px 13px no-repeat,
+          var(--bar) center 12px / 100% 2px no-repeat,
+          var(--bar) left bottom / 2px 13px no-repeat,
+          var(--bar) center bottom / 2px 13px no-repeat,
+          var(--bar) right bottom / 2px 13px no-repeat;
+      }
+      .split::before,
+      .split::after {
+        content: '';
+        position: absolute;
+        bottom: -6px;
+        border: 6px solid transparent;
+        border-bottom: 0;
+        border-top: 7px solid var(--line);
+      }
+      .split::before {
+        left: -5px;
+      }
+      .split::after {
+        right: -5px;
+      }
+      .split i {
+        position: absolute;
+        left: calc(50% - 6px);
+        bottom: -6px;
+        border: 6px solid transparent;
+        border-bottom: 0;
+        border-top: 7px solid var(--line);
+      }
+      @media (max-width: 760px) {
+        .flow {
+          --g: 10px;
+          --w: calc((100vw - 32px - 2 * var(--g)) / 3);
+        }
+        .flow .step .box {
+          font-size: 0.8rem;
+          padding: 8px 6px;
+        }
+      }
+
+      footer {
+        margin-top: 80px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border);
+        color: var(--muted-foreground);
+        font-size: 0.88rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+        justify-content: space-between;
+      }
+      footer a {
+        color: var(--muted-foreground);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="topbar">
+        <a class="brand" href="./"><span class="mark">D</span>Devyard</a>
+        <div class="nav">
+          <a href="https://github.com/maciej-rosiek/devyard/blob/main/docs/configuration.md">Docs</a>
+          <a href="https://github.com/maciej-rosiek/devyard">GitHub</a>
+          <div class="seg" role="group" aria-label="Theme">
+            <button type="button" data-theme-set="light" title="Light" aria-label="Light theme">
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+            </button>
+            <button type="button" data-theme-set="dark" title="Dark" aria-label="Dark theme">
+              <svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>
+            </button>
+            <button type="button" data-theme-set="system" title="System" aria-label="System theme">
+              <svg viewBox="0 0 24 24">
+                <rect width="20" height="14" x="2" y="3" rx="2" />
+                <path d="M8 21h8M12 17v4" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <section class="hero">
+        <span class="eyebrow">Early, open source, MIT</span>
+        <h1>Coding agents on your team's issues</h1>
+        <p class="lede">
+          Devyard takes issues from your tracker, runs coding agents on them through workflows you define in YAML, and stops where a person must
+          decide.
+        </p>
+        <div class="actions">
+          <a class="button primary" href="#start">Get started</a>
+          <a class="button" href="https://github.com/maciej-rosiek/devyard"
+            ><svg viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"
+              /></svg
+            >View on GitHub</a
+          >
+        </div>
+      </section>
+
+      <figure class="shot" style="margin-left: 0; margin-right: 0">
+        <img
+          class="shot-light"
+          src="media/board-light.png"
+          width="2880"
+          height="1800"
+          alt="The Devyard board: items in the lanes Ready, Working, Waiting for you, Review and Done"
+        />
+        <img class="shot-dark" src="media/board-dark.png" width="2880" height="1800" alt="The Devyard board in the dark theme" loading="lazy" />
+      </figure>
+      <p class="caption">The board of a team, on the sample data of the web app.</p>
+
+      <h2>How an item moves</h2>
+      <p class="sub">The engine moves the item, never a prompt. An agent reports an outcome in a file, and the workflow maps it to the next phase.</p>
+      <div class="flow">
+        <div class="box external">Your tracker<small>Linear, GitHub issues, Asana</small></div>
+        <div class="down" data-label="a watch polls"></div>
+        <div class="box store">Inbox<small>a person accepts or dismisses</small></div>
+        <div class="split"><i></i></div>
+        <div class="step">
+          <div class="box">Agent phase<small>a coding agent in the item's worktree</small></div>
+          <div class="box">Command phase<small>your gate: tests, lint, build</small></div>
+          <div class="box">Person phase<small>answers, spec and code review</small></div>
+        </div>
+        <div class="merge"></div>
+        <div class="down" data-label="on a click"></div>
+        <div class="box external">Draft pull requests<small>and the status written back to the issue</small></div>
+      </div>
+
+      <h2>What you get</h2>
+      <p class="sub">
+        Everything that is your team's own lives as files in its config folder: sources, workflows, prompts, repositories and agent profiles.
+      </p>
+      <div class="grid">
+        <div class="card">
+          <h3>Workflows as files</h3>
+          <p>A workflow is a YAML file of phases: run an agent, run your gate commands, wait for a person, done. Review them like code.</p>
+        </div>
+        <div class="card">
+          <h3>A person decides</h3>
+          <p>Questions, spec reviews and code reviews wait on a button. You answer in the web app, and the item moves on.</p>
+        </div>
+        <div class="card">
+          <h3>Parallel and isolated</h3>
+          <p>
+            Each item gets its own git worktree. Agents can run in containers with a network allow-list and only the credentials each phase needs.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Any model</h3>
+          <p>A Claude plan through Claude Code, GitHub Copilot, an API key, AWS Bedrock, or your company's LLM gateway.</p>
+        </div>
+        <div class="card">
+          <h3>Your tracker stays the truth</h3>
+          <p>Devyard reads Linear, GitHub issues or Asana, and writes the status back as the item moves.</p>
+        </div>
+        <div class="card">
+          <h3>Cost in plain sight</h3>
+          <p>Tokens, cost and failures per model, workflow and item on a usage dashboard.</p>
+        </div>
+      </div>
+
+      <figure class="shot" style="margin: 56px 0 8px">
+        <img
+          class="shot-light"
+          src="media/item-light.png"
+          width="2880"
+          height="1800"
+          alt="An item waiting for a code review, with the buttons Open draft pull requests and Mark as done"
+          loading="lazy"
+        />
+        <img
+          class="shot-dark"
+          src="media/item-dark.png"
+          width="2880"
+          height="1800"
+          alt="An item waiting for a code review, in the dark theme"
+          loading="lazy"
+        />
+      </figure>
+      <p class="caption">An item waits for a code review. A person opens the draft pull requests, or asks for changes.</p>
+
+      <section id="start" class="narrow">
+        <h2>Get started</h2>
+        <p class="sub">
+          You need Node 22.18+, pnpm and a
+          <a href="https://github.com/maciej-rosiek/devyard/blob/main/docs/configuration.md#providers">model provider</a>, for example the
+          <code>claude</code> CLI logged in to a Claude plan.
+        </p>
+        <pre><code><span class="prompt">$ </span>git clone https://github.com/maciej-rosiek/devyard.git &amp;&amp; cd devyard
+<span class="prompt">$ </span>pnpm install &amp;&amp; pnpm build:web
+<span class="prompt">$ </span>DEVYARD_CONFIG=example/devyard.yaml bin/devyard serve</code></pre>
+        <p>
+          Open <code>http://127.0.0.1:4710/</code>, then point
+          <a href="https://github.com/maciej-rosiek/devyard/blob/main/docs/configuration.md#the-example-team">the example team</a> at your own tracker
+          and repositories.
+        </p>
+        <p>
+          By default the agents run on your machine, as you. Use the
+          <a href="https://github.com/maciej-rosiek/devyard/blob/main/docs/configuration.md#sandbox">container sandbox</a> for repositories you do not
+          trust.
+        </p>
+      </section>
+
+      <footer>
+        <span>Devyard is open source under the <a href="https://github.com/maciej-rosiek/devyard/blob/main/LICENSE">MIT license</a>.</span>
+        <span
+          ><a href="https://github.com/maciej-rosiek/devyard/blob/main/docs/architecture.md">Architecture</a> ·
+          <a href="https://github.com/maciej-rosiek/devyard/blob/main/ROADMAP.md">Roadmap</a> ·
+          <a href="https://github.com/maciej-rosiek/devyard/blob/main/CONTRIBUTING.md">Contributing</a> ·
+          <a href="https://github.com/maciej-rosiek/devyard/blob/main/SECURITY.md">Security</a></span
+        >
+      </footer>
+    </main>
+    <script>
+      function showTheme(choice) {
+        if (choice === 'system') document.documentElement.removeAttribute('data-theme');
+        else document.documentElement.setAttribute('data-theme', choice);
+        document.querySelectorAll('[data-theme-set]').forEach(function (b) {
+          b.setAttribute('aria-pressed', b.getAttribute('data-theme-set') === choice ? 'true' : 'false');
+        });
+      }
+      document.querySelectorAll('[data-theme-set]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var choice = b.getAttribute('data-theme-set');
+          showTheme(choice);
+          try {
+            if (choice === 'system') localStorage.removeItem('theme');
+            else localStorage.setItem('theme', choice);
+          } catch (e) {}
+        });
+      });
+      showTheme(document.documentElement.getAttribute('data-theme') || 'system');
+    </script>
+  </body>
+</html>

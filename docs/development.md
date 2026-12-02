@@ -140,6 +140,7 @@ A failing step prints the feature line, the end of the server log and the step f
 | `example/` | `devyard.yaml` and one team: `team.yaml`, `sources.yaml`, `workflows/*.yaml`, `prompts/*.md` |
 | `packages/pi-claude-code/` | The vendored Claude Code provider of pi, a pnpm workspace package. Third-party code: the type check, lint and formatting leave `packages/` out. Its README names the commit and the changes |
 | `docs/adr/` | The decision records and their index |
+| `site/` | The homepage, one static `index.html` with its screenshots in `media/`, which `.github/workflows/pages.yml` publishes to GitHub Pages |
 
 ## Architecture rules
 
