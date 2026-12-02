@@ -2,9 +2,14 @@ import { z } from 'zod';
 import { workerVariablesOf } from '../domain/agent-tools.ts';
 import { DEFAULT_TOKEN_REFRESH_MINUTES, PROVIDER_APIS } from '../domain/providers.ts';
 import type { DeclaredModelTraits, DeclaredProvider } from '../domain/providers.ts';
-import type { AgentProfile } from '../domain/tenancy.ts';
+import { EFFORTS } from '../domain/tenancy.ts';
+import type { AgentProfile, Effort } from '../domain/tenancy.ts';
 
 const DISCOVER = 'discover';
+
+const ANTHROPIC_MESSAGES = 'anthropic-messages';
+
+const BUDGET_OF_HIGH: Effort[] = ['xhigh', 'max'];
 
 const ZERO_COST = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
 
@@ -15,12 +20,15 @@ const costSchema = z.object({
   cacheWrite: z.number().min(0).default(0),
 });
 
+const effortsSchema = z.array(z.enum(EFFORTS));
+
 const modelSchema = z.object({
   id: z.string().min(1),
   contextWindow: z.number().int().positive().optional(),
   maxTokens: z.number().int().positive().optional(),
   reasoning: z.boolean().optional(),
   images: z.boolean().optional(),
+  efforts: effortsSchema.optional(),
   cost: costSchema.optional(),
 });
 
@@ -38,7 +46,7 @@ function isRegularExpression(pattern: string): boolean {
   }
 }
 
-export const providerSchema = z.object({
+const providerFieldsSchema = z.object({
   id: z.string().regex(/^[a-z0-9][a-z0-9-]*$/, 'use lower case letters, digits and dashes'),
   name: z.string().default(''),
   api: z.enum(PROVIDER_APIS),
@@ -51,8 +59,19 @@ export const providerSchema = z.object({
   maxTokens: z.number().int().positive().default(32_000),
   reasoning: z.boolean().default(true),
   images: z.boolean().default(false),
+  efforts: effortsSchema.default([]),
   cost: costSchema.default(ZERO_COST),
 });
+
+export const providerSchema = providerFieldsSchema.refine(
+  (entry) => entry.api !== ANTHROPIC_MESSAGES || !effortsOf(entry).some((effort) => BUDGET_OF_HIGH.includes(effort)),
+  { message: 'anthropic-messages sends the thinking budget of high for xhigh and max, so leave them out of efforts', path: ['efforts'] },
+);
+
+function effortsOf(entry: z.infer<typeof providerFieldsSchema>): Effort[] {
+  const ofModels = entry.models === DISCOVER ? [] : entry.models.flatMap((model) => (typeof model === 'string' ? [] : (model.efforts ?? [])));
+  return [...entry.efforts, ...ofModels];
+}
 
 type ProviderEntry = z.infer<typeof providerSchema>;
 
@@ -69,6 +88,7 @@ export function declaredProviderOf(entry: ProviderEntry): DeclaredProvider {
     maxTokens: entry.maxTokens,
     reasoning: entry.reasoning,
     images: entry.images,
+    efforts: entry.efforts,
     cost: entry.cost,
   };
   return {

@@ -12,7 +12,8 @@ import { agentToolsSchema } from '../shared/agent-tools.ts';
 import { declaredProviderSchema } from '../shared/declared-provider.ts';
 
 const WORKER_USAGE = `apps/server/src/cli/agent-worker.ts --provider <provider> --model <model> [--prompt <text> | --prompt-file <path>] [--effort <level>] [--fallback-model <model>] [--declared-provider <json>] [--agent-tools <json>] [--worker-variables <NAME,...>] [--session <id>] [--sessions <dir>] [--cwd <dir>] [--control <file> [--after <id>] [--idle-minutes <n>]]
-apps/server/src/cli/agent-worker.ts models --provider <provider> [--declared-provider <json>]`;
+apps/server/src/cli/agent-worker.ts models --provider <provider> [--declared-provider <json>]
+--session <id> resumes an existing session; a new session gets its id from the first "session" line of the log.`;
 
 const MODELS_COMMAND = 'models';
 const RUN_OPTIONS = [

@@ -1,3 +1,5 @@
+import type { Effort } from './tenancy.ts';
+
 export const PROVIDER_APIS = ['openai-responses', 'openai-completions', 'anthropic-messages'] as const;
 
 export type ProviderApi = (typeof PROVIDER_APIS)[number];
@@ -18,6 +20,7 @@ export interface DeclaredModelTraits {
   maxTokens: number;
   reasoning: boolean;
   images: boolean;
+  efforts: Effort[];
   cost: CostPerMillionTokens;
 }
 

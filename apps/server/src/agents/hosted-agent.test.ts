@@ -112,6 +112,20 @@ describe('the hosted agent', () => {
     expect(jsonEvents(readFileSync(second.logFile, 'utf8'))[0]).toEqual({ type: 'session', sessionId: session, resumed: true });
   });
 
+  it('logs that the model thought, without the text of the thinking', async () => {
+    // given
+    const request = agentRun('think');
+
+    // when
+    const result = await hostedAgent.run(request);
+
+    // then
+    const log = readFileSync(request.logFile, 'utf8');
+    expect(result).toMatchObject({ exitCode: 0, failure: null });
+    expect(jsonEvents(log)).toContainEqual({ type: 'thinking', model: 'fake-model', tokens: null });
+    expect(log).not.toContain('the private plan');
+  });
+
   it('takes a run over the limits of the plan for a rate limit, so the runner runs the step again later', async () => {
     // given
     const request = agentRun('over the plan limit');

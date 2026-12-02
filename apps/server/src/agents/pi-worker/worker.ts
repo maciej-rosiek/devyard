@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { getSupportedThinkingLevels } from '@earendil-works/pi-ai';
-import type { AssistantMessage, Message, Models } from '@earendil-works/pi-ai';
+import { clampThinkingLevel, getSupportedThinkingLevels, isContextOverflow } from '@earendil-works/pi-ai';
+import type { Api, AssistantMessage, Message, Model, Models } from '@earendil-works/pi-ai';
 import { createRegistry, defineExtension, Harness, section } from '@earendil-works/pi-durable';
 import type { Conversation, EntryId } from '@earendil-works/pi-durable';
 import { openNodeJsonlStorage } from '@earendil-works/pi-durable/storage/jsonl/node';
@@ -36,6 +36,7 @@ const PREAMBLE =
   'You are a coding agent. You work alone in the working directory below, and no person can answer you during this run. Use the tools to read files, change files and run commands.';
 
 const RATE_LIMIT_DIAGNOSTIC = /rate-limit$/;
+const REFUSED_REQUEST = /^(?:[^(]* API error \()?(?:400|403)\b/;
 const rateLimitDetailsSchema = z.object({ status: z.string(), resetsAt: z.number().optional() });
 
 export interface PiWorkerRequest {
@@ -55,6 +56,7 @@ export interface PiWorkerRequest {
 export interface ProviderModels {
   available: boolean;
   canLogIn: boolean;
+  listed: boolean;
   models: string[];
   efforts: Effort[];
 }
@@ -79,6 +81,24 @@ export async function runPiWorker(request: PiWorkerRequest, print: (text: string
   }
 }
 
+function effortOf(effort: Effort | ''): Effort | null {
+  return effort === '' ? null : effort;
+}
+
+function offeredEffort(effort: Effort | '', model: Model<Api>, write: Write): Effort | null {
+  if (effort === '') {
+    return null;
+  }
+  const offered = clampThinkingLevel(model, effort);
+  if (offered !== effort) {
+    write({
+      type: 'message',
+      text: `Devyard: the model ${model.id} of the provider ${model.provider} takes no effort ${effort}, so this run uses ${offered}`,
+    });
+  }
+  return offered;
+}
+
 function offeredModel({ model, fallbackModel }: PiWorkerRequest, models: Models, write: Write): PiWorkerRequest['model'] {
   if (
     fallbackModel === '' ||
@@ -99,20 +119,24 @@ async function runSession(request: PiWorkerRequest, models: Models, write: Write
   const sessionId = resumed ? request.session : randomUUID();
   const sessionDir = join(request.sessionsDir, sessionId);
   if (resumed && !existsSync(sessionDir)) {
-    throw new Error(`Devyard cannot resume the session ${sessionId}: the folder ${sessionDir} is missing`);
+    throw new Error(
+      `Devyard cannot resume the session ${sessionId}: the folder ${sessionDir} is missing. Leave out --session to start a new session`,
+    );
   }
   const model = offeredModel(request, models, write);
-  if (models.getModel(model.provider, model.modelId) === undefined) {
+  const known = models.getModel(model.provider, model.modelId);
+  if (known === undefined) {
     throw new Error(`the provider ${model.provider} has no model ${model.modelId}`);
   }
   mkdirSync(sessionDir, { recursive: true });
   write({ type: 'session', sessionId, resumed });
+  const effort = request.declaredProvider === null ? effortOf(request.effort) : offeredEffort(request.effort, known, write);
   const note = (text: string): void => write({ type: 'message', text });
   const skills = skillsPrompt(discoveredSkills(request.tools.skills, request.cwd, note));
   const environment = agentEnvironment(request.workerVariables);
   const mcp = await connectMcpServers(request.tools.mcpServers, { cwd: request.cwd, environment }, note);
   try {
-    return await runHarness(request, { models, model, sessionDir, registry: codingRegistry(mcp, skills), mcp, environment }, write);
+    return await runHarness(request, { models, model, effort, sessionDir, registry: codingRegistry(mcp, skills), mcp, environment }, write);
   } finally {
     await mcp.close();
   }
@@ -121,6 +145,7 @@ async function runSession(request: PiWorkerRequest, models: Models, write: Write
 interface HarnessParts {
   models: Models;
   model: PiWorkerRequest['model'];
+  effort: Effort | null;
   sessionDir: string;
   registry: ReturnType<typeof createRegistry>;
   mcp: McpConnections;
@@ -129,7 +154,7 @@ interface HarnessParts {
 
 async function runHarness(
   request: PiWorkerRequest,
-  { models, model, sessionDir, registry, mcp, environment }: HarnessParts,
+  { models, model, effort, sessionDir, registry, mcp, environment }: HarnessParts,
   write: Write,
 ): Promise<number> {
   const harness = await Harness.open(
@@ -151,8 +176,8 @@ async function runHarness(
   STOP_SIGNALS.forEach((signal) => process.once(signal, endToolCommandsAndExit));
   try {
     const root = await harness.root(context);
-    await root.configure({ model, thinkingLevel: request.effort === '' ? null : request.effort, cwd: request.cwd }, context);
-    const journal = entryJournal(root, write, (await root.entries({}, 1, undefined, context)).items[0]?.id);
+    await root.configure({ model, thinkingLevel: effort, cwd: request.cwd }, context);
+    const journal = entryJournal(root, write, (await root.entries({}, 1, undefined, context)).items[0]?.id, request.declaredProvider !== null);
     const watch = await root.watch(context);
     watch.start(async (call) => {
       if (call.kind === 'value') {
@@ -192,15 +217,14 @@ function stopOwnGroup(): void {
 export async function providerModels(providerId: string, declared: DeclaredProvider | null): Promise<ProviderModels> {
   const models = await modelsWith(providerId, { declared, credentials: workerLoginStore() });
   const available = (await models.checkAuth(providerId)) !== undefined;
-  if (available) {
-    await models.refresh({ providers: [providerId] });
-  }
+  const { errors } = available ? await models.refresh({ providers: [providerId] }) : { errors: new Map<string, unknown>() };
   const catalog = available ? await models.getAvailable(providerId) : models.getModels(providerId);
   const offered = catalog.filter((model) => isListedModel(providerId, model.id));
   const efforts = new Set(offered.flatMap((model) => getSupportedThinkingLevels(model)));
   return {
     available,
     canLogIn: hasLogin(models, providerId),
+    listed: !errors.has(providerId),
     models: offered.map((model) => model.id),
     efforts: EFFORTS.filter((effort) => efforts.has(effort)),
   };
@@ -233,7 +257,7 @@ function projectInstructions(cwd: string | undefined): string | undefined {
   return existsSync(file) ? readFileSync(file, 'utf8') : undefined;
 }
 
-function entryJournal(root: Conversation, write: Write, newestBeforeTheRun: EntryId | undefined): () => Promise<void> {
+function entryJournal(root: Conversation, write: Write, newestBeforeTheRun: EntryId | undefined, declared: boolean): () => Promise<void> {
   let written = newestBeforeTheRun;
   let pending = Promise.resolve();
   const writeNewEntries = async (): Promise<void> => {
@@ -243,7 +267,7 @@ function entryJournal(root: Conversation, write: Write, newestBeforeTheRun: Entr
       for (const entry of page.items) {
         if (written === undefined || entry.id > written) {
           written = entry.id;
-          (entry.model ?? []).flatMap(linesOf).forEach(write);
+          (entry.model ?? []).flatMap((message) => linesOf(message, declared)).forEach(write);
         }
       }
       if (page.next === undefined) {
@@ -258,7 +282,7 @@ function entryJournal(root: Conversation, write: Write, newestBeforeTheRun: Entr
   };
 }
 
-function linesOf(message: Message): WorkerLine[] {
+function linesOf(message: Message, declared: boolean): WorkerLine[] {
   if (message.role === 'toolResult') {
     const text = message.content.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('');
     return message.isError ? [{ type: 'tool-error', name: message.toolName, text }] : [];
@@ -268,6 +292,7 @@ function linesOf(message: Message): WorkerLine[] {
   }
   const { usage } = message;
   return [
+    ...thinkingLines(message),
     ...message.content.flatMap((part): WorkerLine[] => {
       if (part.type === 'text') {
         return [{ type: 'message', text: part.text }];
@@ -275,7 +300,7 @@ function linesOf(message: Message): WorkerLine[] {
       return part.type === 'toolCall' ? [{ type: 'tool', name: part.name, input: part.arguments }] : [];
     }),
     ...rateLimitLines(message),
-    ...(message.errorMessage === undefined ? [] : [{ type: 'error' as const, message: message.errorMessage }]),
+    ...errorLines(message, declared),
     {
       type: 'usage',
       model: message.model,
@@ -295,4 +320,19 @@ function rateLimitLines({ diagnostics = [] }: AssistantMessage): WorkerLine[] {
       ? [{ type: 'rate-limit', status: details.data.status, resetsAt: details.data.resetsAt ?? null }]
       : [];
   });
+}
+
+function thinkingLines({ content, usage, model }: AssistantMessage): WorkerLine[] {
+  const reasoningTokens = usage.reasoning ?? 0;
+  const thought = reasoningTokens > 0 || content.some((part) => part.type === 'thinking');
+  return thought ? [{ type: 'thinking', model, tokens: reasoningTokens > 0 ? reasoningTokens : null }] : [];
+}
+
+function errorLines(message: AssistantMessage, declared: boolean): WorkerLine[] {
+  const { errorMessage: error, content, provider, model } = message;
+  if (error === undefined) {
+    return [];
+  }
+  const refused = declared && content.length === 0 && REFUSED_REQUEST.test(error) && !isContextOverflow(message);
+  return [{ type: 'error', message: refused ? `the gateway of the provider ${provider} refused the model ${model}: ${error}` : error }];
 }

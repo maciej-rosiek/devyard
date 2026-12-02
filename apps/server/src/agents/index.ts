@@ -11,6 +11,6 @@ export type { ProviderLoginSessions } from './provider-login-sessions.ts';
 export { knownProviderIds } from './pi-worker/providers.ts';
 export { killRunningAgentsNow } from './process.ts';
 export { availableProfiles } from './profiles.ts';
-export type { ProfileAvailability } from './profiles.ts';
+export type { ProfileAvailability, ProfileListing } from './profiles.ts';
 export { logInToMcpServer, logOutOfMcpServer, mcpLoginSessions } from './mcp-login.ts';
 export type { McpLoginSessions } from './mcp-login.ts';

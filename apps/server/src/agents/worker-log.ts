@@ -6,6 +6,7 @@ import {
   messageLineSchema,
   rateLimitLineSchema,
   stopLineSchema,
+  thinkingLineSchema,
   toolErrorLineSchema,
   toolLineSchema,
   usageLineSchema,
@@ -51,6 +52,10 @@ export const workerLog: LogFormat = {
     const tool = toolLineSchema.safeParse(event);
     if (tool.success) {
       return [toolLine(tool.data.name, tool.data.input, TOOL_DETAIL_KEYS)];
+    }
+    const thinking = thinkingLineSchema.safeParse(event);
+    if (thinking.success) {
+      return [thinking.data.tokens === null ? 'Thought' : `Thought: ${thinking.data.tokens} tokens`];
     }
     const toolError = toolErrorLineSchema.safeParse(event);
     if (toolError.success) {

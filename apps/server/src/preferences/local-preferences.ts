@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { z } from 'zod';
 import { availableProfiles, fallbackOf } from '../agents/index.ts';
-import type { ProfileAvailability } from '../agents/index.ts';
+import type { ProfileAvailability, ProfileListing } from '../agents/index.ts';
 import type { AgentPreferences } from '../api/index.ts';
 import type { AgentChoice, Team } from '../domain/tenancy.ts';
 import { readJsonFile } from '../shared/json-file.ts';
@@ -18,7 +18,7 @@ const localFileSchema = z
 type LocalFile = z.infer<typeof localFileSchema>;
 
 export function localPreferences(file: string, oneCommandAgent: string | undefined): AgentPreferences {
-  const profilesOfTeam = new Map<string, Promise<ProfileAvailability[]>>();
+  const profilesOfTeam = new Map<string, Promise<ProfileListing>>();
 
   const read = (): LocalFile => {
     const parsed = readJsonFile(file, localFileSchema);
@@ -41,11 +41,15 @@ export function localPreferences(file: string, oneCommandAgent: string | undefin
     return agent !== undefined && hasProfile(team, agent) ? { profile: agent, model: model ?? '', effort: effort ?? '' } : team.settings.defaultAgent;
   };
 
-  const profilesOf = (team: Team, developerId: string): Promise<ProfileAvailability[]> => {
+  const profilesOf = async (team: Team, developerId: string): Promise<ProfileAvailability[]> => {
     const key = `${team.id}/${developerId}`;
     const cached = profilesOfTeam.get(key) ?? availableProfiles(team.settings.agents, developerId);
     profilesOfTeam.set(key, cached);
-    return cached;
+    const { profiles, complete } = await cached;
+    if (!complete && profilesOfTeam.get(key) === cached) {
+      profilesOfTeam.delete(key);
+    }
+    return profiles;
   };
 
   return {
