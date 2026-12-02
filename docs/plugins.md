@@ -2,11 +2,11 @@
 
 A source is where a team keeps its work: an issue tracker, a project board. Devyard reads issues from a source into the inbox, and writes the progress of an item back to it. Each kind of source is a plugin. Devyard ships the `linear`, `asana` and `github` plugins. The `manual` source is built in: it has no issues and takes no write-back.
 
-A plugin is one folder in `src/plugins/` and one line in `src/plugins/index.ts`.
+A plugin is one folder in `apps/server/src/plugins/` and one line in `apps/server/src/plugins/index.ts`.
 
 ## The contract
 
-The contract is in `src/ports/source-plugin.ts`:
+The contract is in `apps/server/src/ports/source-plugin.ts`:
 
 ```ts
 export type RunSourceAgent = (source: Source, prompt: string, logFile: string) => Promise<void>;
@@ -27,7 +27,7 @@ export interface SourcePlugin {
 
 ## The context
 
-The context gives a plugin what it needs from Devyard. A plugin imports nothing from the rest of the app, only the types in `src/ports/`, `src/domain/` and the helpers in `src/shared/`.
+The context gives a plugin what it needs from Devyard. A plugin imports nothing from the rest of the app, only the types in `apps/server/src/ports/`, `apps/server/src/domain/` and the helpers in `apps/server/src/shared/`.
 
 | Field | What it is |
 | --- | --- |
@@ -37,7 +37,7 @@ The context gives a plugin what it needs from Devyard. A plugin imports nothing 
 
 ## The adapter
 
-The port is `SourceAdapter` in `src/ports/source.ts`. Every method gets the `Source` it works on: its `id`, `teamId`, `name` and the `config` from `sources.yaml`.
+The port is `SourceAdapter` in `apps/server/src/ports/source.ts`. Every method gets the `Source` it works on: its `id`, `teamId`, `name` and the `config` from `sources.yaml`.
 
 | Method | What it does |
 | --- | --- |
@@ -87,13 +87,13 @@ Check every answer of a remote API with zod too, at the edge where it comes in.
 
 ## Register a plugin
 
-Add the plugin to the list in `src/plugins/index.ts`:
+Add the plugin to the list in `apps/server/src/plugins/index.ts`:
 
 ```ts
 export const SOURCE_PLUGINS: SourcePlugin[] = [linearPlugin, asanaPlugin, githubPlugin];
 ```
 
-At start, `src/app.ts` calls `create` of each plugin with the context and registers the adapter it returns. A source whose `kind` has no plugin fails when Devyard first polls or writes it.
+At start, `apps/server/src/app/index.ts` calls `create` of each plugin with the context and registers the adapter it returns. A source whose `kind` has no plugin fails when Devyard first polls or writes it.
 
 ## Tests
 
@@ -101,7 +101,7 @@ Test the main behavior of each adapter: a poll that turns the answer of the sour
 
 ## Worked example: Linear
 
-The folder `src/plugins/linear/`:
+The folder `apps/server/src/plugins/linear/`:
 
 | File | What it holds |
 | --- | --- |
@@ -164,7 +164,7 @@ sources:
 
 ## Asana
 
-The folder `src/plugins/asana/` reads and writes Asana over the REST API with a personal access token in `DEVYARD_ASANA_TOKEN` ([ADR 0026](adr/0026-an-asana-source-plugin-over-rest.md)). It has no agent mode.
+The folder `apps/server/src/plugins/asana/` reads and writes Asana over the REST API with a personal access token in `DEVYARD_ASANA_TOKEN` ([ADR 0026](adr/0026-an-asana-source-plugin-over-rest.md)). It has no agent mode.
 
 | File | What it holds |
 | --- | --- |
@@ -291,7 +291,7 @@ sources:
 
 ## GitHub
 
-The folder `src/plugins/github/` reads and writes GitHub issues with the `gh` CLI, as the person `gh` is signed in as ([ADR 0048](adr/0048-a-github-issues-source-plugin-over-the-gh-cli.md)). It needs no token of its own: run `gh auth login` on the machine of Devyard. On GitHub Enterprise, sign `gh` in to that host.
+The folder `apps/server/src/plugins/github/` reads and writes GitHub issues with the `gh` CLI, as the person `gh` is signed in as ([ADR 0048](adr/0048-a-github-issues-source-plugin-over-the-gh-cli.md)). It needs no token of its own: run `gh auth login` on the machine of Devyard. On GitHub Enterprise, sign `gh` in to that host.
 
 | File | What it holds |
 | --- | --- |

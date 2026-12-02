@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Devyard runs coding agents on a team's work items through workflows defined in YAML files, and stops where a person must decide.
-TypeScript on Node 22.18+, pnpm. A Hono API in `src/`, a React web app in `web/`. Node runs the `.ts` files directly.
+TypeScript on Node 22.18+, a pnpm workspace: the Hono API and the engine in `apps/server/`, the React web app in `apps/web/`, the homepage in `apps/site/`. Node runs the `.ts` files directly.
 
 ## Commands
 
@@ -20,18 +20,18 @@ More scripts, the test helpers and the Postgres tests: [docs/development.md](doc
 - No comments in code. Name variables, functions and modules so they explain themselves.
 - No `any` and no `as` casts. Type the source of a value, or narrow it with a guard.
 - Check input with zod or a guard only at the boundaries: config files, workflow files, the files of the agent, request bodies, answers of remote APIs. Code inside trusts the types and does not check again.
-- Small modules. A module owns its folder and exports a small surface through its `index.ts`. No file over about 400 lines. `src/architecture.test.ts` checks the module rules; fix the code, do not add an exception to it.
+- Small modules. A module owns its folder and exports a small surface through its `index.ts`. No file over about 400 lines. `apps/server/src/architecture.test.ts` checks the module rules; fix the code, do not add an exception to it.
 - One adapter per kind, one registry per port. A new source, model provider, executor or code host is one file or folder plus one registry line. See [docs/development.md](docs/development.md#add-an-adapter).
 - Exact dependency versions in `package.json`, no ranges.
 - No emoji in code, logs, messages, docs or commits.
 - Change what the task needs, nothing more: no drive-by refactors, renames or reformatting of code you did not touch.
-- Never edit a migration that is merged. Add a new one, and its entry in `src/store/migrations/ledger.json`.
+- Never edit a migration that is merged. Add a new one, and its entry in `apps/server/src/store/migrations/ledger.json`.
 
 ## Tests
 
 - Few tests: one happy path per feature. Add a test for a specific bug when you fix it.
 - Split each test into `// given`, `// when` and `// then`. An acceptance test is a scenario in `e2e/features/`, whose `Given`, `When` and `Then` are the sections.
-- Minimal mocks. Use the real implementations and `openStore('sqlite::memory:')`. Mock only at the transport: an injected `fetch`, a recorded CLI output, the scripted models (pi-ai providers) in `src/agents/fixtures/`, `src/workflow/fixtures/` and `e2e/driver/scripted-model.ts`.
+- Minimal mocks. Use the real implementations and `openStore('sqlite::memory:')`. Mock only at the transport: an injected `fetch`, a recorded CLI output, the scripted models (pi-ai providers) in `apps/server/src/agents/fixtures/`, `apps/server/src/workflow/fixtures/` and `e2e/driver/scripted-model.ts`.
 - An acceptance step waits on state, through `until(...)` of `e2e/driver/devyard.ts` or a Playwright expectation, never on a timer. No focused tests or scenarios (`.only`, `@only`).
 
 ## Before you finish
@@ -41,18 +41,19 @@ More scripts, the test helpers and the Postgres tests: [docs/development.md](doc
 3. Name every check you could not run, and why. Never call a change verified when a check did not run.
 4. The git hooks format and lint the staged files. Never bypass them with `--no-verify`. CI runs the same checks and must pass before a merge.
 
-Tests keep the rules of this file true: `src/repository-rules.test.ts` (exact versions, no emoji, the ADR index, acceptance steps without timers, no focused tests), `src/settings-docs.test.ts` (every setting and environment variable in the docs), `src/store/migrations/ledger.test.ts` (merged migrations unchanged) and `src/architecture.test.ts` (the module rules).
+Tests keep the rules of this file true: `apps/server/src/repository-rules.test.ts` (exact versions, no emoji, the ADR index, acceptance steps without timers, no focused tests), `apps/server/src/settings-docs.test.ts` (every setting and environment variable in the docs), `apps/server/src/store/migrations/ledger.test.ts` (merged migrations unchanged) and `apps/server/src/architecture.test.ts` (the module rules).
 
 ## Layout
 
 | Path | Content |
 | --- | --- |
-| `src/domain/`, `src/ports/` | The types of the terms, the interfaces. No I/O |
-| `src/workflow/` | The workflow schema, the engine, the runner, the gate |
-| `src/agents/`, `src/executors/`, `src/code-hosts/`, `src/notifiers/`, `src/sandboxes/`, `src/plugins/` | The adapters, one per kind, each with its registry. `src/agents/` runs the agent worker and its sessions; its model providers are in `src/agents/pi-worker/providers.ts` |
+| `apps/server/src/domain/`, `ports/` | The types of the terms, the interfaces. No I/O |
+| `apps/server/src/workflow/` | The workflow schema, the engine, the runner, the gate |
+| `apps/server/src/agents/`, `executors/`, `code-hosts/`, `notifiers/`, `sandboxes/`, `plugins/` | The adapters, one per kind, each with its registry. `apps/server/src/agents/` runs the agent worker and its sessions; its model providers are in `apps/server/src/agents/pi-worker/providers.ts` |
 | `packages/pi-claude-code/` | The vendored Claude Code provider. Third-party code: do not change its `src/`, see its README |
-| `src/store/`, `src/api/`, `src/sources/`, `src/triggers/`, `src/notifications/`, `src/credentials/`, `src/attachments/`, `src/chat/`, `src/sessions/`, `src/cli/` | The store, the HTTP API, the inbox and write-back, the triggers, the notifications, the credentials of the sandbox, the attachments, the agent drawer, the turns on one agent session, the commands |
-| `web/` | The React app |
+| `apps/server/src/store/`, `api/`, `sources/`, `triggers/`, `notifications/`, `credentials/`, `attachments/`, `chat/`, `sessions/`, `cli/` | The store, the HTTP API, the inbox and write-back, the triggers, the notifications, the credentials of the sandbox, the attachments, the agent drawer, the turns on one agent session, the commands |
+| `apps/web/` | The React app. It imports from the server only what `exports` of `apps/server/package.json` lists |
+| `apps/site/` | The homepage, a static page that GitHub Pages publishes |
 | `example/` | An example config with one team |
 | `docs/` | [architecture](docs/architecture.md), [configuration](docs/configuration.md), [plugins](docs/plugins.md), [development](docs/development.md) |
 

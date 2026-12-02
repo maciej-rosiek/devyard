@@ -63,7 +63,7 @@ After(async (world: DevyardWorld) => {
   await world.devyard.stop();
 });
 
-const WEB_APP = fileURLToPath(new URL('../../web/dist/index.html', import.meta.url));
+const WEB_APP = fileURLToPath(new URL('../../apps/web/dist/index.html', import.meta.url));
 
 Given('the example team {string} with the workflow {string}', (world: DevyardWorld, _team: string, workflow: string) => {
   world.workflow = workflow;

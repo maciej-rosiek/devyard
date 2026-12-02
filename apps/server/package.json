@@ -1,0 +1,36 @@
+{
+  "name": "@devyard/server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The API, the workflow engine, the agents and the command line of Devyard",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./domain/*": "./src/domain/*",
+    "./api/contract.ts": "./src/api/contract.ts",
+    "./api/*-contract.ts": "./src/api/*-contract.ts",
+    "./api/inbox-lanes.ts": "./src/api/inbox-lanes.ts",
+    "./api/runs.ts": "./src/api/runs.ts",
+    "./api/score-summary.ts": "./src/api/score-summary.ts",
+    "./shared/line-diff.ts": "./src/shared/line-diff.ts"
+  },
+  "dependencies": {
+    "@earendil-works/chord": "1.5.2",
+    "@earendil-works/pi-ai": "1.5.2",
+    "@earendil-works/pi-claude-code": "workspace:*",
+    "@earendil-works/pi-durable": "1.5.2",
+    "@hono/node-server": "2.1.7",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "better-sqlite3": "13.1.1",
+    "hono": "4.13.18",
+    "kysely": "0.29.8",
+    "pg": "8.23.1",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "22.20.5",
+    "@types/pg": "8.23.1"
+  }
+}

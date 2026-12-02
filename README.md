@@ -3,8 +3,8 @@
 Devyard runs coding agents on your team's issues, through workflows you define in YAML, and stops where a person must decide.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="site/media/board-dark.png">
-  <img src="site/media/board-light.png" alt="The Devyard board: items in the lanes Ready, Working, Waiting for you, Review and Done">
+  <source media="(prefers-color-scheme: dark)" srcset="apps/site/media/board-dark.png">
+  <img src="apps/site/media/board-light.png" alt="The Devyard board: items in the lanes Ready, Working, Waiting for you, Review and Done">
 </picture>
 
 > [!WARNING]

@@ -21,9 +21,10 @@ pnpm verify
 | `pnpm test:web` | The tests of the web app |
 | `pnpm test:e2e` | The acceptance tests: the feature files of `e2e/features/` against a real `serve` with a scripted model. Not part of `verify` |
 | `pnpm test:e2e:ui` | The same, with the scenarios tagged `@ui` that drive the web app in Chromium. It builds the web app first |
-| `pnpm build:web` | Build the web app into `web/dist/`, which `serve` serves |
+| `pnpm build:web` | Build the web app into `apps/web/dist/`, which `serve` serves |
 | `pnpm dev:web` | The web app with hot reload, against `serve` on port 4710 |
 | `pnpm dev:web:fixtures` | The web app on sample data, without a server |
+| `pnpm dev:site` | The homepage, with hot reload |
 | `pnpm db:up` | Start Postgres in Docker Compose, on port 5433 |
 | `pnpm verify` | `check`, `lint`, `test`, `test:web` and `build:web`. It must pass before a pull request |
 
@@ -56,19 +57,19 @@ The helpers:
 | Helper | Use |
 | --- | --- |
 | `openStore('sqlite::memory:')` | A real store in memory, with the migrations applied |
-| `src/store/testing.ts` | A test team, a manual source and builders for items and steps |
+| `apps/server/src/store/testing.ts` | A test team, a manual source and builders for items and steps |
 | `AGENT_TEST_PROVIDERS` | Provider modules for the agent worker, separated by `:`, each with a function `createProvider` that returns a pi-ai provider. Only the worker reads it, and only tests set it: `vi.stubEnv(TEST_PROVIDERS_VARIABLE, <file>)`. Name the id of the provider in the profile |
-| `src/agents/fixtures/scripted-provider.ts` | A faux pi-ai provider whose answers a test scripts: `scriptedProvider(id, turn)` answers each model request from the prompt and whether the tools ran, with `answer`, `useTools` (`writeFile`, `runCommand`) and `failWith`; `actingProvider(id, act)` does the work of a fake agent in the worker and then answers |
-| `src/agents/fixtures/scripted-profile.ts` | An agent profile for a scripted provider, with the model `<provider>-model` |
-| `src/agents/fixtures/numbered-token.ts` | A token command for a provider of the team: prints `token-<n>`, one more each run, counted in the file it gets, for the 401 renewal of the gateway test |
-| `src/agents/fixtures/fake-model.ts` | The scripted model of the agent tests: a `write` tool call, a hang, an error of the provider, a usage-credit refusal with a rate limit event, and `ask the glossary`: a `tool_search`, then the MCP tool it loaded, then the text of its result as the answer |
-| `src/agents/fixtures/mcp-server.ts` | A stdio MCP server on the MCP SDK, `glossary`, with the tools `secret_word` (answers with `GLOSSARY_WORD` of its environment) and `word_count` |
-| `src/agents/fixtures/oauth-mcp-server.ts` | An OAuth authorization server and a protected `http` MCP server in one: the metadata of RFC 9728 and RFC 8414, an `authorize` that redirects to the callback with a code at once, a token endpoint for `authorization_code` with PKCE and `refresh_token`, dynamic client registration, and `glossary` with `secret_word`. An access token stops working once it listed the tools, so a run refreshes it |
-| `src/workflow/fixtures/fake-agent.ts` | A scripted provider `fake-agent` that writes `.devyard/result.json`, `message.md`, `questions.json` and evidence by the first word of its prompt, for the runner tests |
-| `src/workflow/fixtures/steer-agent.ts` | A scripted provider `steer-agent` that waits for a control file, records its runs and reads `steer.md`, for the steer tests |
-| `src/agents/fixtures/session-agent.ts` | A scripted provider `session-agent` for the session tests. It answers in a reply file the prompt names (`new` or `resumed session, turn <n>`), keeps `.devyard/session-record.md` when the prompt names it, and writes evidence for `Show it`. A prompt with a line that starts with `slow` runs a `bash` loop until a file `agent-go` or `.devyard/steer.md` exists, then waits for the steer. `SESSION_AGENT_FLAGS` takes `--contract <outcome>`, which records each turn in `agent-turns.jsonl` and writes `.devyard/result.json`, and `--forgets-result`, which leaves out the first result |
-| `src/workflow/fixtures/interactive-setup.ts` | A team with one item in an interactive phase on the session agent, an optional `sessionOf` for the path without a session, and a helper that ends the session hosts after a test |
-| `src/plugins/<kind>/fixtures/` | Recorded answers of a source, with neutral data |
+| `apps/server/src/agents/fixtures/scripted-provider.ts` | A faux pi-ai provider whose answers a test scripts: `scriptedProvider(id, turn)` answers each model request from the prompt and whether the tools ran, with `answer`, `useTools` (`writeFile`, `runCommand`) and `failWith`; `actingProvider(id, act)` does the work of a fake agent in the worker and then answers |
+| `apps/server/src/agents/fixtures/scripted-profile.ts` | An agent profile for a scripted provider, with the model `<provider>-model` |
+| `apps/server/src/agents/fixtures/numbered-token.ts` | A token command for a provider of the team: prints `token-<n>`, one more each run, counted in the file it gets, for the 401 renewal of the gateway test |
+| `apps/server/src/agents/fixtures/fake-model.ts` | The scripted model of the agent tests: a `write` tool call, a hang, an error of the provider, a usage-credit refusal with a rate limit event, and `ask the glossary`: a `tool_search`, then the MCP tool it loaded, then the text of its result as the answer |
+| `apps/server/src/agents/fixtures/mcp-server.ts` | A stdio MCP server on the MCP SDK, `glossary`, with the tools `secret_word` (answers with `GLOSSARY_WORD` of its environment) and `word_count` |
+| `apps/server/src/agents/fixtures/oauth-mcp-server.ts` | An OAuth authorization server and a protected `http` MCP server in one: the metadata of RFC 9728 and RFC 8414, an `authorize` that redirects to the callback with a code at once, a token endpoint for `authorization_code` with PKCE and `refresh_token`, dynamic client registration, and `glossary` with `secret_word`. An access token stops working once it listed the tools, so a run refreshes it |
+| `apps/server/src/workflow/fixtures/fake-agent.ts` | A scripted provider `fake-agent` that writes `.devyard/result.json`, `message.md`, `questions.json` and evidence by the first word of its prompt, for the runner tests |
+| `apps/server/src/workflow/fixtures/steer-agent.ts` | A scripted provider `steer-agent` that waits for a control file, records its runs and reads `steer.md`, for the steer tests |
+| `apps/server/src/agents/fixtures/session-agent.ts` | A scripted provider `session-agent` for the session tests. It answers in a reply file the prompt names (`new` or `resumed session, turn <n>`), keeps `.devyard/session-record.md` when the prompt names it, and writes evidence for `Show it`. A prompt with a line that starts with `slow` runs a `bash` loop until a file `agent-go` or `.devyard/steer.md` exists, then waits for the steer. `SESSION_AGENT_FLAGS` takes `--contract <outcome>`, which records each turn in `agent-turns.jsonl` and writes `.devyard/result.json`, and `--forgets-result`, which leaves out the first result |
+| `apps/server/src/workflow/fixtures/interactive-setup.ts` | A team with one item in an interactive phase on the session agent, an optional `sessionOf` for the path without a session, and a helper that ends the session hosts after a test |
+| `apps/server/src/plugins/<kind>/fixtures/` | Recorded answers of a source, with neutral data |
 
 ### Postgres tests
 
@@ -100,62 +101,71 @@ A failing step prints the feature line, the end of the server log and the step f
 
 ## The web app without a server
 
-`pnpm dev:web:fixtures` sets `VITE_DEVYARD_FIXTURES=1`, and the web app reads the sample data of `web/src/api/fixtures/` in place of the API. `pnpm dev:web` switches to the same data when `serve` is not running on port 4710. Use it to work on a screen without agents or a database.
+`pnpm dev:web:fixtures` sets `VITE_DEVYARD_FIXTURES=1`, and the web app reads the sample data of `apps/web/src/api/fixtures/` in place of the API. `pnpm dev:web` switches to the same data when `serve` is not running on port 4710. Use it to work on a screen without agents or a database.
 
 ## Code layout
 
+The repository is a pnpm workspace. The root `package.json` holds the scripts and the shared tools (TypeScript, Vite+), and each package declares its own dependencies.
+
 | Folder | Owns |
 | --- | --- |
-| `src/domain/` | The types of the terms. No I/O |
-| `src/ports/` | The interfaces: `Store`, `AgentRuntime`, `AgentSession`, `Executor`, `SourceAdapter`, `SourcePlugin`, `EventBus`, `CodeHost`, `NotifierAdapter`, `SandboxAdapter` |
-| `src/store/` | Kysely: the connection for Postgres and SQLite, the migrations in `migrations/`, the repositories, the outbox |
-| `src/workflow/` | The workflow schema and loader, the engine (pure moves), the runner, the step runner, the gate, the files of the agent, the item docs, the turns of an interactive phase (`interactive-*.ts`) |
-| `src/agents/` | The agent runtime and its session: the command line of the worker, its process group, the log it writes, the session handle over the control file and the log, a step through the session, the activity, the usage and the failure class. The profiles and the models of their providers |
-| `src/agents/pi-worker/` | The agent worker: the pi-durable harness with its coding tools, the session host that takes the commands of `control.jsonl`, the registry of the pi-ai providers, the providers that a team declares with their token command, the provider logins, the JSON Lines log |
-| `src/executors/` | `git-worktree`, `directory`, `script`, and the git helpers |
-| `src/code-hosts/` | `github` and the registry |
-| `src/sources/` | The built-in `manual` source, the adapter registry, the watch poller, the inbox service, the write-back listener |
-| `src/plugins/` | The source plugins, one folder each, and the list in `index.ts` |
-| `src/prompt-tuning/` | Prompt proposals: the rule for a prompt that needs tuning, the files of the tuner, the tuner run, the checks of a proposal, apply as a pull request or a file |
-| `src/review-guide/` | The review guide of the changes of an item: the parsed patch, the changes file of the agent, the fix of its answer, the view against the current diff and the service |
-| `src/scoring/` | The scoring of agent runs: the candidates, the follow-up, the files of the scorer, the scorer run and the service |
-| `src/triggers/` | The triggers of `triggers.yaml`: the seed, the registry of the polled kinds, the schedule, the webhook and the pull request watch |
-| `src/notifications/` | The notes of the events that need a person: the derivation from an event, and the outbox listeners that write the notes and feed the notifiers |
-| `src/notifiers/` | One adapter per notifier kind (`slack`) and the registry |
-| `src/sandboxes/` | Where a step's commands run: `host` (with an optional wrapper) and `container` (Docker or Podman), the egress proxy of the allow-list, and the registry |
-| `src/credentials/` | The credentials that Devyard keeps for a team and a developer, and `credentialsFor`, which gives a step the ones its sandbox profile names. The provider logins file, a `CredentialStore` of pi-ai per developer, and `withProviderLogins`, which hands it to the worker of a step |
-| `src/attachments/` | The files that a person attaches: upload, safe names, the move to the item, and the cleanup of unused uploads |
-| `src/chat/` | The agent drawer: one agent session per conversation when the runtime has one, else one headless run per message, and the proposals a person applies |
-| `src/sessions/` | The turns of a conversation on one agent session, which the drawer and the interactive phase share: attach to a running host, resume the session in a new one, or open a fresh one with the full context; the stored session, the queue of turns, the stop and the close, and the log and the live answer of each turn |
-| `src/api/` | The contract types, the Hono app, auth and tenancy middleware, Server-Sent Events |
-| `src/shared/` | Small helpers with no module of their own: running a command, error messages, JSON files, prompts, the cron parser, process groups, a refreshing cache, the command line of the agent worker |
-| `src/cli/` | `serve`, `migrate`, `tick`, `status`, `credentials`, `login`, `logout`, the seed of `devyard.yaml` with the providers of a team, and `agent-worker.ts`, the entry of the agent worker |
-| `src/app/` | The composition root: `index.ts` wires the store, the plugins, the runner, the services and the API; `runner-lease.ts` takes and renews the runner lease that lets one process run the items; `commands.ts` and `wiring.ts` hold its small helpers |
-| `src/preferences/` | The personal preferences of the developer: agent, model, effort, parallel items |
-| `src/workspace/` | The worktree inspector of the API: live activity, checkouts, diffs, links, item docs and mock boards; the reviews of an item, one per pull request, and the sync of the worktree with its pull request |
-| `src/design-mocks/` | The design mock boards of a worktree, and their copy in the runs folder |
-| `web/` | The React app, built with Vite+ |
-| `docker/` | A reference image for the container sandbox |
-| `e2e/` | The acceptance tests: features, steps and the driver |
+| `apps/server/` | `@devyard/server`: the API, the workflow engine, the agents, the store and the command line. Its `exports` give the web app the domain, the contracts and the few pure modules they share, and nothing else |
+| `apps/web/` | `@devyard/web`: the React app, built with Vite+ into `apps/web/dist/` |
+| `apps/site/` | The homepage, one static `index.html` with its screenshots in `media/`, which `.github/workflows/pages.yml` publishes to GitHub Pages. `pnpm dev:site` serves it |
+| `packages/pi-claude-code/` | The vendored Claude Code provider of pi. Third-party code: the type check, lint and formatting leave `packages/` out. Its README names the commit and the changes |
+| `e2e/` | `@devyard/e2e`: the acceptance tests: features, steps and the driver |
+| `bin/` | `devyard`, which runs the command line of the server |
 | `example/` | `devyard.yaml` and one team: `team.yaml`, `sources.yaml`, `workflows/*.yaml`, `prompts/*.md` |
-| `packages/pi-claude-code/` | The vendored Claude Code provider of pi, a pnpm workspace package. Third-party code: the type check, lint and formatting leave `packages/` out. Its README names the commit and the changes |
+| `docker/` | A reference image for the container sandbox |
 | `docs/adr/` | The decision records and their index |
-| `site/` | The homepage, one static `index.html` with its screenshots in `media/`, which `.github/workflows/pages.yml` publishes to GitHub Pages |
+
+The modules of the server, in `apps/server/src/`:
+
+| Folder | Owns |
+| --- | --- |
+| `domain/` | The types of the terms. No I/O |
+| `ports/` | The interfaces: `Store`, `AgentRuntime`, `AgentSession`, `Executor`, `SourceAdapter`, `SourcePlugin`, `EventBus`, `CodeHost`, `NotifierAdapter`, `SandboxAdapter` |
+| `store/` | Kysely: the connection for Postgres and SQLite, the migrations in `migrations/`, the repositories, the outbox |
+| `workflow/` | The workflow schema and loader, the engine (pure moves), the runner, the step runner, the gate, the files of the agent, the item docs, the turns of an interactive phase (`interactive-*.ts`) |
+| `agents/` | The agent runtime and its session: the command line of the worker, its process group, the log it writes, the session handle over the control file and the log, a step through the session, the activity, the usage and the failure class. The profiles and the models of their providers |
+| `agents/pi-worker/` | The agent worker: the pi-durable harness with its coding tools, the session host that takes the commands of `control.jsonl`, the registry of the pi-ai providers, the providers that a team declares with their token command, the provider logins, the JSON Lines log |
+| `executors/` | `git-worktree`, `directory`, `script`, and the git helpers |
+| `code-hosts/` | `github` and the registry |
+| `sources/` | The built-in `manual` source, the adapter registry, the watch poller, the inbox service, the write-back listener |
+| `plugins/` | The source plugins, one folder each, and the list in `index.ts` |
+| `prompt-tuning/` | Prompt proposals: the rule for a prompt that needs tuning, the files of the tuner, the tuner run, the checks of a proposal, apply as a pull request or a file |
+| `review-guide/` | The review guide of the changes of an item: the parsed patch, the changes file of the agent, the fix of its answer, the view against the current diff and the service |
+| `scoring/` | The scoring of agent runs: the candidates, the follow-up, the files of the scorer, the scorer run and the service |
+| `triggers/` | The triggers of `triggers.yaml`: the seed, the registry of the polled kinds, the schedule, the webhook and the pull request watch |
+| `notifications/` | The notes of the events that need a person: the derivation from an event, and the outbox listeners that write the notes and feed the notifiers |
+| `notifiers/` | One adapter per notifier kind (`slack`) and the registry |
+| `sandboxes/` | Where a step's commands run: `host` (with an optional wrapper) and `container` (Docker or Podman), the egress proxy of the allow-list, and the registry |
+| `credentials/` | The credentials that Devyard keeps for a team and a developer, and `credentialsFor`, which gives a step the ones its sandbox profile names. The provider logins file, a `CredentialStore` of pi-ai per developer, and `withProviderLogins`, which hands it to the worker of a step |
+| `attachments/` | The files that a person attaches: upload, safe names, the move to the item, and the cleanup of unused uploads |
+| `chat/` | The agent drawer: one agent session per conversation when the runtime has one, else one headless run per message, and the proposals a person applies |
+| `sessions/` | The turns of a conversation on one agent session, which the drawer and the interactive phase share: attach to a running host, resume the session in a new one, or open a fresh one with the full context; the stored session, the queue of turns, the stop and the close, and the log and the live answer of each turn |
+| `api/` | The contract types, the Hono app, auth and tenancy middleware, Server-Sent Events |
+| `shared/` | Small helpers with no module of their own: running a command, error messages, JSON files, prompts, the cron parser, process groups, a refreshing cache, the command line of the agent worker |
+| `cli/` | `serve`, `migrate`, `tick`, `status`, `credentials`, `login`, `logout`, the seed of `devyard.yaml` with the providers of a team, and `agent-worker.ts`, the entry of the agent worker |
+| `app/` | The composition root: `index.ts` wires the store, the plugins, the runner, the services and the API; `runner-lease.ts` takes and renews the runner lease that lets one process run the items; `commands.ts` and `wiring.ts` hold its small helpers |
+| `preferences/` | The personal preferences of the developer: agent, model, effort, parallel items |
+| `workspace/` | The worktree inspector of the API: live activity, checkouts, diffs, links, item docs and mock boards; the reviews of an item, one per pull request, and the sync of the worktree with its pull request |
+| `design-mocks/` | The design mock boards of a worktree, and their copy in the runs folder |
 
 ## Architecture rules
 
-`src/architecture.test.ts` runs with `pnpm test` and keeps the rules of [architecture.md](architecture.md#rules) true ([ADR 0046](adr/0046-the-architecture-rules-are-tests.md)):
+`apps/server/src/architecture.test.ts` runs with `pnpm test` and keeps the rules of [architecture.md](architecture.md#rules) true ([ADR 0046](adr/0046-the-architecture-rules-are-tests.md)):
 
-- `src/domain/` and `src/ports/` import only each other and no `node:` module.
+- `apps/server/src/domain/` and `apps/server/src/ports/` import only each other and no `node:` module.
 - An adapter (`agents`, `code-hosts`, `credentials`, `design-mocks`, `executors`, `notifiers`, `plugins`, `sandboxes`) imports only adapters, `domain`, `ports` and `shared`.
 - No cycle between the top-level modules.
 - Code outside tests enters another module through its `index.ts`; `domain`, `ports` and `shared` are open to all.
-- No file in `src/` or `web/src/` over 400 lines.
-- The web app imports from `src/` only the domain, the `*contract.ts` files and the few pure modules that the server shares with its sample data.
+- No file in `apps/server/src/` or `apps/web/src/` over 400 lines.
+- The web app imports from `@devyard/server` only the domain, the `*contract.ts` files and the few pure modules that the server shares with its sample data. The `exports` of `apps/server/package.json` list the same.
 
 The test compares each rule with an empty list, so a known exception needs a visible change of the assertion, with a reason in the pull request.
 
-Three more tests keep the rules of [AGENTS.md](../AGENTS.md) true. `src/repository-rules.test.ts`: exact dependency versions, no emoji, the ADR index (numbers without gaps, one row each, valid superseding links), acceptance steps that wait on state and never on a timer, and no focused test. `src/settings-docs.test.ts`: every `DEVYARD_*` variable and every key of `team.yaml`, `sources.yaml` and `triggers.yaml` appears in [configuration.md](configuration.md), in its section. `src/store/migrations/ledger.test.ts`: the merged migrations keep their names, order and code (`src/store/migrations/ledger.json`); a new migration adds its line, which the failure prints.
+Three more tests keep the rules of [AGENTS.md](../AGENTS.md) true. `apps/server/src/repository-rules.test.ts`: exact dependency versions, no emoji, the ADR index (numbers without gaps, one row each, valid superseding links), acceptance steps that wait on state and never on a timer, and no focused test. `apps/server/src/settings-docs.test.ts`: every `DEVYARD_*` variable and every key of `team.yaml`, `sources.yaml` and `triggers.yaml` appears in [configuration.md](configuration.md), in its section. `apps/server/src/store/migrations/ledger.test.ts`: the merged migrations keep their names, order and code (`apps/server/src/store/migrations/ledger.json`); a new migration adds its line, which the failure prints.
 
 ## Add an adapter
 
@@ -163,15 +173,15 @@ Each port has one registry ([ADR 0001](adr/0001-ports-with-one-adapter-per-kind.
 
 | Adapter | File | Registry line |
 | --- | --- | --- |
-| Source plugin | a folder `src/plugins/<kind>/` with an `index.ts` that exports a `SourcePlugin` | `SOURCE_PLUGINS` in `src/plugins/index.ts`. See [plugins.md](plugins.md) |
-| Model provider | a pi-ai provider: a built-in one of pi-ai needs nothing, an endpoint with an OpenAI or Anthropic API is a `providers` entry of the team, not code; another one is a module whose factory returns a `Provider` | `ADDED_PROVIDERS` in `src/agents/pi-worker/providers.ts` |
-| Agent session | an `AgentSession`: how to start a host that keeps the agent open, send it a command and read its events from the log. The hosted agent has one, `workerSession` in `src/agents/worker-session.ts` | `sessionFor` in `src/agents/hosted-agent.ts` |
-| Code host | `src/code-hosts/<kind>.ts` that exports a `CodeHost`. A pull request is the term for a GitLab merge request too: checks are pipeline jobs, the review decision comes from approvals and requested changes, `mergeable` from the merge status | `CODE_HOSTS` in `src/code-hosts/registry.ts` |
-| Trigger kind | `src/triggers/<kind>.ts`, a config schema in `configSchemas` of `src/triggers/schemas.ts`, and its poll in `POLLED_TRIGGERS` of `src/triggers/registry.ts` (`null` for a kind that only receives) | `TRIGGER_KINDS` in `src/domain/triggers.ts` |
-| Executor | `src/executors/<kind>.ts` that returns an `Executor` | a case in `executorFor` of `src/executors/registry.ts` |
-| Notifier | `src/notifiers/<kind>.ts` that exports a `NotifierAdapter`: how to check its config and how to send a note | `NOTIFIERS` in `src/notifiers/registry.ts` |
-| Sandbox | `src/sandboxes/<kind>.ts` that exports a `SandboxAdapter`: how to wrap a command line so it runs inside | `SANDBOXES` in `src/sandboxes/registry.ts` |
+| Source plugin | a folder `apps/server/src/plugins/<kind>/` with an `index.ts` that exports a `SourcePlugin` | `SOURCE_PLUGINS` in `apps/server/src/plugins/index.ts`. See [plugins.md](plugins.md) |
+| Model provider | a pi-ai provider: a built-in one of pi-ai needs nothing, an endpoint with an OpenAI or Anthropic API is a `providers` entry of the team, not code; another one is a module whose factory returns a `Provider` | `ADDED_PROVIDERS` in `apps/server/src/agents/pi-worker/providers.ts` |
+| Agent session | an `AgentSession`: how to start a host that keeps the agent open, send it a command and read its events from the log. The hosted agent has one, `workerSession` in `apps/server/src/agents/worker-session.ts` | `sessionFor` in `apps/server/src/agents/hosted-agent.ts` |
+| Code host | `apps/server/src/code-hosts/<kind>.ts` that exports a `CodeHost`. A pull request is the term for a GitLab merge request too: checks are pipeline jobs, the review decision comes from approvals and requested changes, `mergeable` from the merge status | `CODE_HOSTS` in `apps/server/src/code-hosts/registry.ts` |
+| Trigger kind | `apps/server/src/triggers/<kind>.ts`, a config schema in `configSchemas` of `apps/server/src/triggers/schemas.ts`, and its poll in `POLLED_TRIGGERS` of `apps/server/src/triggers/registry.ts` (`null` for a kind that only receives) | `TRIGGER_KINDS` in `apps/server/src/domain/triggers.ts` |
+| Executor | `apps/server/src/executors/<kind>.ts` that returns an `Executor` | a case in `executorFor` of `apps/server/src/executors/registry.ts` |
+| Notifier | `apps/server/src/notifiers/<kind>.ts` that exports a `NotifierAdapter`: how to check its config and how to send a note | `NOTIFIERS` in `apps/server/src/notifiers/registry.ts` |
+| Sandbox | `apps/server/src/sandboxes/<kind>.ts` that exports a `SandboxAdapter`: how to wrap a command line so it runs inside | `SANDBOXES` in `apps/server/src/sandboxes/registry.ts` |
 
-An executor also has settings: add its shape to `ExecutorSettings` in `src/domain/tenancy.ts` and to the executor schema in `src/cli/team-seed.ts`. Then document its keys in [configuration.md](configuration.md#executors).
+An executor also has settings: add its shape to `ExecutorSettings` in `apps/server/src/domain/tenancy.ts` and to the executor schema in `apps/server/src/cli/team-seed.ts`. Then document its keys in [configuration.md](configuration.md#executors).
 
 Add a recorded output to the `fixtures/` folder of the adapter and one test for its main behavior.

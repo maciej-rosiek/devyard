@@ -4,12 +4,12 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { ActionRequest, ArchiveRequest, InboxResponse, ItemCard, ItemDetail } from '../../src/api/contract.ts';
-import type { SourceUpdateAnswer } from '../../src/domain/work.ts';
+import type { ActionRequest, ArchiveRequest, InboxResponse, ItemCard, ItemDetail } from '../../apps/server/src/api/contract.ts';
+import type { SourceUpdateAnswer } from '../../apps/server/src/domain/work.ts';
 import { createWorkspace, promptsByPhase } from './config.ts';
 import type { AgentRow, Workspace } from './config.ts';
 
-const MAIN = fileURLToPath(new URL('../../src/cli/main.ts', import.meta.url));
+const MAIN = fileURLToPath(new URL('../../apps/server/src/cli/main.ts', import.meta.url));
 const TEAM_PATH = '/api/orgs/acme/teams/web';
 const WAIT_MS = 30_000;
 const POLL_MS = 100;

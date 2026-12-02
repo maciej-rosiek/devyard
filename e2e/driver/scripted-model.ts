@@ -1,8 +1,8 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Provider } from '@earendil-works/pi-ai';
-import { answer, runCommand, scriptedProvider, useTools, writeFile } from '../../src/agents/fixtures/scripted-provider.ts';
-import type { TurnInput } from '../../src/agents/fixtures/scripted-provider.ts';
+import { answer, runCommand, scriptedProvider, useTools, writeFile } from '../../apps/server/src/agents/fixtures/scripted-provider.ts';
+import type { TurnInput } from '../../apps/server/src/agents/fixtures/scripted-provider.ts';
 import type { AgentRow } from './config.ts';
 
 interface LinearIssue {
